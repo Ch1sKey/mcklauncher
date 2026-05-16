@@ -33,8 +33,16 @@ impl DirectoryInfo {
     // Get the settings directory
     // init() is not needed for this function
     pub fn initial_settings_dir_path(app_identifier: &str) -> Option<PathBuf> {
-        Self::env_path("THESEUS_CONFIG_DIR")
+        Self::theseus_config_dir()
             .or_else(|| Some(dirs::data_dir()?.join(app_identifier)))
+    }
+
+    /// `THESEUS_CONFIG_DIR` from the process environment, or from `packages/app-lib/.env` at
+    /// compile time (same as other `MODRINTH_*` vars). Changing `.env` requires rebuilding `theseus`.
+    fn theseus_config_dir() -> Option<PathBuf> {
+        Self::env_path("THESEUS_CONFIG_DIR").or_else(|| {
+            option_env!("THESEUS_CONFIG_DIR").map(PathBuf::from)
+        })
     }
 
     /// Get all paths needed for Theseus to operate properly

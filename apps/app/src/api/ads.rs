@@ -22,7 +22,7 @@ const ADS_USER_AGENT: &str = concat!(
     "(KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36 ",
     "ModrinthApp/",
     env!("CARGO_PKG_VERSION"),
-    " (Modrinth App)",
+    " (MCKLauncher)",
 );
 
 #[cfg(windows)]

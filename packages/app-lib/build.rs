@@ -4,6 +4,10 @@ use std::process::{Command, exit};
 use std::{env, fs};
 
 fn main() {
+    // `sqlx::migrate!()` embeds `migrations/` at compile time; without this, editing
+    // only `.sql` files may not rebuild theseus and the app sees the wrong migration set.
+    println!("cargo::rerun-if-changed=migrations");
+
     println!("cargo::rerun-if-changed=.env");
     println!("cargo::rerun-if-changed=java/gradle");
     println!("cargo::rerun-if-changed=java/src");

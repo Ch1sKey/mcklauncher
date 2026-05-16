@@ -19,6 +19,7 @@ export default new createRouter({
 			meta: {
 				breadcrumb: [{ name: 'Home' }],
 			},
+			redirect: () => '/library',
 		},
 		{
 			path: '/worlds',
@@ -189,15 +190,6 @@ export default new createRouter({
 			component: Instance.Index,
 			props: true,
 			children: [
-				// {
-				//   path: '',
-				//   name: 'Overview',
-				//   component: Instance.Overview,
-				//   meta: {
-				//     useRootContext: true,
-				//     breadcrumb: [{ name: '?Instance' }],
-				//   },
-				// },
 				{
 					path: 'worlds',
 					name: 'InstanceWorlds',

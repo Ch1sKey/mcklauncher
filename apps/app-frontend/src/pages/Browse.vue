@@ -43,8 +43,8 @@ import {
 } from '@/helpers/cache.js'
 import { get_loader_versions as getLoaderManifest } from '@/helpers/metadata'
 import {
-	get as getInstance,
 	get_installed_project_ids as getInstalledProjectIds,
+	get as getInstance,
 } from '@/helpers/profile.js'
 import { get_categories, get_game_versions, get_loaders } from '@/helpers/tags'
 import { get_profile_worlds } from '@/helpers/worlds'
@@ -538,7 +538,7 @@ const selectableProjectTypes = computed(() => {
 		{ label: 'Resource Packs', href: `/browse/resourcepack${suffix}` },
 		{ label: 'Data Packs', href: `/browse/datapack${suffix}`, shown: dataPacks },
 		{ label: 'Shaders', href: `/browse/shader${suffix}` },
-		{ label: 'Servers', href: `/browse/server${suffix}`, shown: !instance.value },
+		// { label: 'Servers', href: `/browse/server${suffix}`, shown: !instance.value },
 	]
 })
 

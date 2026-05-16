@@ -20,7 +20,7 @@ const messages = defineMessages({
 	},
 	colorThemeDescription: {
 		id: 'app.appearance-settings.color-theme.description',
-		defaultMessage: 'Select your preferred color theme for Modrinth App.',
+		defaultMessage: 'Select your preferred color theme for MCKLauncher.',
 	},
 	advancedRenderingTitle: {
 		id: 'app.appearance-settings.advanced-rendering.title',
@@ -228,7 +228,7 @@ watch(
 		/>
 	</div>
 
-	<div class="mt-6 flex items-center justify-between gap-4">
+	<!-- <div class="mt-6 flex items-center justify-between gap-4">
 		<div>
 			<h2 class="m-0 text-lg font-semibold text-contrast">
 				{{ formatMessage(messages.unknownPackWarningTitle) }}
@@ -246,7 +246,7 @@ watch(
 				}
 			"
 		/>
-	</div>
+	</div> -->
 
 	<div class="mt-6 flex items-center justify-between">
 		<div>
