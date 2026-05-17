@@ -260,7 +260,8 @@ impl Credentials {
             .all(|c| c.is_ascii_alphanumeric() || c == '_')
         {
             return Err(crate::ErrorKind::InputError(
-                "Username may only contain letters, numbers, and underscores.".into(),
+                "Username may only contain letters, numbers, and underscores."
+                    .into(),
             )
             .into());
         }

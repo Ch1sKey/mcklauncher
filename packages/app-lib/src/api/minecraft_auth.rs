@@ -90,7 +90,9 @@ pub async fn users() -> crate::Result<Vec<Credentials>> {
 }
 
 #[tracing::instrument]
-pub async fn create_offline_user(username: String) -> crate::Result<Credentials> {
+pub async fn create_offline_user(
+    username: String,
+) -> crate::Result<Credentials> {
     let state = State::get().await?;
     let settings = Settings::get(&state.pool).await?;
     if !settings
