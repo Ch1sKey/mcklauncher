@@ -1,7 +1,7 @@
 <template>
 	<div>
 		<div class="landing-hero">
-			<ModrinthIcon class="modrinth-icon text-brand" />
+			<MCKLauncherIcon class="modrinth-icon text-brand" />
 			<h1 class="main-header">
 				<IntlFormatted :message-id="messages.thePlaceForMinecraft">
 					<template #~content>
@@ -244,7 +244,7 @@
 									class="graphic gradient-border text-brand"
 									:aria-label="formatMessage(messages.modrinthAppLabel)"
 								>
-									<ModrinthIcon aria-hidden="true" />
+									<MCKLauncherIcon aria-hidden="true" />
 								</nuxt-link>
 								<a
 									rel="noopener"
@@ -439,7 +439,7 @@ import {
 	CompassIcon,
 	DashboardIcon,
 	LogInIcon,
-	ModrinthIcon,
+	MCKLauncherIcon,
 	SearchIcon,
 } from '@modrinth/assets'
 import {

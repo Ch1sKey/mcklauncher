@@ -3,7 +3,7 @@
 use reqwest::StatusCode;
 
 use crate::State;
-use crate::state::{Credentials, MinecraftLoginFlow};
+use crate::state::{Credentials, FeatureFlag, MinecraftLoginFlow, Settings};
 use crate::util::fetch::INSECURE_REQWEST_CLIENT;
 
 #[tracing::instrument]
@@ -87,4 +87,23 @@ pub async fn users() -> crate::Result<Vec<Credentials>> {
     let state = State::get().await?;
     let users = Credentials::get_all(&state.pool).await?;
     Ok(users.into_iter().map(|x| x.1).collect())
+}
+
+#[tracing::instrument]
+pub async fn create_offline_user(username: String) -> crate::Result<Credentials> {
+    let state = State::get().await?;
+    let settings = Settings::get(&state.pool).await?;
+    if !settings
+        .feature_flags
+        .get(&FeatureFlag::OfflineDevMod)
+        .copied()
+        .unwrap_or(false)
+    {
+        return Err(crate::ErrorKind::OtherError(
+            "Offline dev accounts are disabled.".into(),
+        )
+        .into());
+    }
+
+    Credentials::create_offline_dev_account(&username, &state.pool).await
 }

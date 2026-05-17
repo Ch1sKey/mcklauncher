@@ -14,8 +14,6 @@ CREATE TABLE settings (
 	discord_rpc INTEGER NOT NULL DEFAULT TRUE,
 	developer_mode INTEGER NOT NULL DEFAULT FALSE,
 
-	onboarded INTEGER NOT NULL DEFAULT FALSE,
-
 	-- array of strings
 	extra_launch_args JSONB NOT NULL,
 	-- array of (string, string)

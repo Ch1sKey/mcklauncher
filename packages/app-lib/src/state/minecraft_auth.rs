@@ -33,6 +33,11 @@ use tokio::task;
 use url::Url;
 use uuid::Uuid;
 
+/// Stored in `refresh_token` to mark dev offline accounts (no Microsoft/Mojang auth).
+pub const OFFLINE_DEV_ACCOUNT_MARKER: &str = "__offline_dev_mod__";
+/// Stub access token passed to the game client for offline dev accounts.
+pub const OFFLINE_DEV_ACCESS_TOKEN: &str = "0";
+
 #[derive(Debug, Clone, Copy)]
 pub enum MinecraftAuthStep {
     GetDeviceToken,
@@ -218,12 +223,84 @@ pub(super) static PROFILE_CACHE: Mutex<
 > = Mutex::const_new(HashMap::with_hasher(BuildHasherDefault::new()));
 
 impl Credentials {
+    pub fn is_offline_dev_account(&self) -> bool {
+        self.refresh_token == OFFLINE_DEV_ACCOUNT_MARKER
+    }
+
+    pub fn launch_access_token(&self) -> &str {
+        if self.is_offline_dev_account() {
+            OFFLINE_DEV_ACCESS_TOKEN
+        } else {
+            &self.access_token
+        }
+    }
+
+    pub fn launch_user_type(&self) -> &'static str {
+        if self.is_offline_dev_account() {
+            "legacy"
+        } else {
+            "msa"
+        }
+    }
+
+    /// Creates a local-only Minecraft account (username only, no Microsoft login).
+    pub async fn create_offline_dev_account(
+        username: &str,
+        exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
+    ) -> crate::Result<Self> {
+        let username = username.trim();
+        if username.len() < 3 || username.len() > 16 {
+            return Err(crate::ErrorKind::InputError(
+                "Username must be between 3 and 16 characters.".into(),
+            )
+            .into());
+        }
+        if !username
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_')
+        {
+            return Err(crate::ErrorKind::InputError(
+                "Username may only contain letters, numbers, and underscores.".into(),
+            )
+            .into());
+        }
+
+        let id = offline_player_uuid(username);
+        let users = Self::get_all(exec).await?;
+        if users.contains_key(&id) {
+            return Err(crate::ErrorKind::InputError(
+                "An account with this username already exists.".into(),
+            )
+            .into());
+        }
+
+        let credentials = Self {
+            offline_profile: MinecraftProfile {
+                id,
+                name: username.to_string(),
+                ..MinecraftProfile::default()
+            },
+            access_token: OFFLINE_DEV_ACCESS_TOKEN.to_string(),
+            refresh_token: OFFLINE_DEV_ACCOUNT_MARKER.to_string(),
+            expires: Utc::now() + Duration::days(365 * 100),
+            active: true,
+        };
+
+        credentials.upsert(exec).await?;
+
+        Ok(credentials)
+    }
+
     /// Refreshes the authentication tokens for this user if they are expired, or
     /// very close to expiration.
     async fn refresh(
         &mut self,
         exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
     ) -> crate::Result<()> {
+        if self.is_offline_dev_account() {
+            return Ok(());
+        }
+
         // Use a margin of 5 minutes to give e.g. Minecraft and potentially
         // other operations that depend on a fresh token 5 minutes to complete
         // from now, and deal with some classes of clock skew
@@ -270,6 +347,10 @@ impl Credentials {
 
     #[tracing::instrument(skip(self))]
     pub async fn online_profile(&self) -> Option<Arc<MinecraftProfile>> {
+        if self.is_offline_dev_account() {
+            return None;
+        }
+
         let mut profile_cache = PROFILE_CACHE.lock().await;
 
         loop {
@@ -438,7 +519,9 @@ impl Credentials {
                         .unwrap_or_else(Utc::now),
                     active: x.active == 1,
                 };
-                credentials.refresh(exec).await.ok();
+                if !credentials.is_offline_dev_account() {
+                    credentials.refresh(exec).await.ok();
+                }
                 Some(credentials)
             }
             None => None,
@@ -474,7 +557,9 @@ impl Credentials {
             };
 
             async move {
-                credentials.refresh(exec).await.ok();
+                if !credentials.is_offline_dev_account() {
+                    credentials.refresh(exec).await.ok();
+                }
                 acc.insert(uuid, credentials);
 
                 Ok(acc)
@@ -1529,4 +1614,12 @@ fn generate_oauth_challenge() -> String {
 
     let bytes: Vec<u8> = (0..64).map(|_| rng.r#gen::<u8>()).collect();
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// Offline-mode UUID matching `UUID.nameUUIDFromBytes` for `OfflinePlayer:<username>`.
+fn offline_player_uuid(username: &str) -> Uuid {
+    Uuid::new_v3(
+        &Uuid::from_bytes([0; 16]),
+        format!("OfflinePlayer:{username}").as_bytes(),
+    )
 }

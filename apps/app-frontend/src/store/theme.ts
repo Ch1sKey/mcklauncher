@@ -10,6 +10,7 @@ export const DEFAULT_FEATURE_FLAGS = {
 	always_show_app_controls: false,
 	skip_unknown_pack_warning: true,
 	i18n_debug: false,
+	offline_dev_mod: false,
 }
 
 export const THEME_OPTIONS = ['dark', 'light', 'oled', 'system'] as const

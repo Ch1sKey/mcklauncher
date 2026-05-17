@@ -273,8 +273,20 @@ export async function get_pack_export_candidates(profilePath: string): Promise<s
 
 // Run Minecraft using a pathed profile
 // Returns PID of child
+const LAST_LAUNCHED_INSTANCE_PATH_KEY = 'mcklauncher-last-launched-instance-path'
+
+export function rememberLastLaunchedInstance(path: string) {
+	try {
+		localStorage.setItem(LAST_LAUNCHED_INSTANCE_PATH_KEY, path)
+	} catch {
+		// Private mode / storage full — ignore
+	}
+}
+
 export async function run(path: string, serverAddress: string | null = null): Promise<unknown> {
-	return await invoke('plugin:profile|profile_run', { path, serverAddress })
+	const result = await invoke('plugin:profile|profile_run', { path, serverAddress })
+	rememberLastLaunchedInstance(path)
+	return result
 }
 
 export async function kill(path: string): Promise<void> {
@@ -304,5 +316,15 @@ export async function finish_install(instance: GameInstance): Promise<void> {
 		}
 	} else {
 		await install(instance.path, false)
+	}
+}
+
+export function getLastLaunchedInstanceWorldsPath(): string | null {
+	try {
+		const path = localStorage.getItem(LAST_LAUNCHED_INSTANCE_PATH_KEY)
+		if (!path) return null
+		return `/instance/${encodeURIComponent(path)}/worlds`
+	} catch {
+		return null
 	}
 }

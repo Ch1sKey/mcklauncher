@@ -69,8 +69,11 @@
 
 		<template #actions>
 			<div
-				class="flex flex-col justify-end gap-2 sm:flex-row"
-				:class="leftButtonConfig || rightButtonConfig ? 'mt-4' : ''"
+				class="flex w-full flex-col gap-2 sm:flex-row"
+				:class="[
+					leftButtonConfig || rightButtonConfig ? 'mt-4' : '',
+					leftButtonConfig && rightButtonConfig ? 'sm:justify-between' : 'justify-end',
+				]"
 			>
 				<ButtonStyled v-if="leftButtonConfig" type="outlined">
 					<button

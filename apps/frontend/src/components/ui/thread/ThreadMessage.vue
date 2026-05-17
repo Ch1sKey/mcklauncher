@@ -27,7 +27,7 @@
 					{{ members[message.author_id].username }}
 				</AutoLink>
 				<ScaleIcon v-if="members[message.author_id].role === 'moderator'" v-tooltip="'Moderator'" />
-				<ModrinthIcon
+				<MCKLauncherIcon
 					v-else-if="members[message.author_id].role === 'admin'"
 					v-tooltip="'Modrinth Team'"
 				/>
@@ -134,8 +134,8 @@
 <script setup>
 import {
 	EyeOffIcon,
+	MCKLauncherIcon,
 	MicrophoneIcon,
-	ModrinthIcon,
 	MoreHorizontalIcon,
 	ScaleIcon,
 	TrashIcon,

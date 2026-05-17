@@ -4,7 +4,7 @@ import {
 	GameIcon,
 	GaugeIcon,
 	LanguagesIcon,
-	ModrinthIcon,
+	MCKLauncherIcon,
 	PaintbrushIcon,
 	SettingsIcon,
 	ShieldIcon,
@@ -175,15 +175,11 @@ const messages = defineMessages({
 						}"
 						@click="devModeCount"
 					>
-						<ModrinthIcon class="w-6 h-6" />
+						<MCKLauncherIcon class="w-6 h-6" />
 					</button>
 					<div class="max-w-[200px]">
 						<p class="m-0">MCKLauncher {{ version }}</p>
-						<p class="m-0">
-							<span v-if="osPlatform === 'macos'">macOS</span>
-							<span v-else class="capitalize">{{ osPlatform }}</span>
-							{{ osVersion }}
-						</p>
+						<p class="m-0">based on ModrinthApp</p>
 					</div>
 				</div>
 			</div>

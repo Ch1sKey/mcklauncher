@@ -5,10 +5,10 @@
 	>
 		<span>{{ formatMessage(messages.notSignedIn) }}</span>
 		<ButtonStyled color="brand">
-			<button color="primary" :disabled="loginDisabled" @click="login()">
+			<button color="primary" :disabled="loginDisabled" @click="beginAddAccount()">
 				<LogInIcon v-if="!loginDisabled" />
 				<SpinnerIcon v-else class="animate-spin" />
-				{{ formatMessage(messages.signInToMinecraft) }}
+				{{ formatMessage(offlineDevModEnabled ? messages.addAccount : messages.signInToMinecraft) }}
 			</button>
 		</ButtonStyled>
 	</div>
@@ -32,7 +32,11 @@
 					<span class="truncate w-full text-left">{{
 						selectedAccount ? selectedAccount.profile.name : formatMessage(messages.selectAccount)
 					}}</span>
-					<span class="text-secondary text-xs">{{ formatMessage(messages.minecraftAccount) }}</span>
+					<span class="text-secondary text-xs">{{
+						!isOfflineDevAccount(selectedAccount)
+							? formatMessage(messages.minecraftAccount)
+							: formatMessage(messages.offlineAccount)
+					}}</span>
 				</div>
 			</div>
 		</template>
@@ -73,7 +77,7 @@
 			</template>
 			<div class="flex flex-col gap-2 px-2 pt-2">
 				<ButtonStyled v-if="accounts.length > 0" class="w-full">
-					<button :disabled="loginDisabled" @click="login()">
+					<button :disabled="loginDisabled" @click="beginAddAccount()">
 						<PlusIcon />
 						{{ formatMessage(messages.addAccount) }}
 					</button>
@@ -81,6 +85,12 @@
 			</div>
 		</div>
 	</Accordion>
+	<AddAccountTypeModal
+		ref="addAccountTypeModal"
+		@microsoft="onMicrosoftAccountSelected"
+		@offline="onOfflineAccountSelected"
+	/>
+	<AddOfflineAccountModal ref="addOfflineAccountModal" @created="onOfflineAccountCreated" />
 </template>
 
 <script setup lang="ts">
@@ -101,11 +111,14 @@ import {
 	useVIntl,
 } from '@modrinth/ui'
 import type { Ref } from 'vue'
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, useTemplateRef } from 'vue'
 
+import AddAccountTypeModal from '@/components/ui/modal/AddAccountTypeModal.vue'
+import AddOfflineAccountModal from '@/components/ui/modal/AddOfflineAccountModal.vue'
 import { trackEvent } from '@/helpers/analytics'
 import {
 	get_default_user,
+	isOfflineDevAccount,
 	login as login_flow,
 	remove_user,
 	set_default_user,
@@ -116,8 +129,14 @@ import { getPlayerHeadUrl } from '@/helpers/rendering/batch-skin-renderer.ts'
 import type { Skin } from '@/helpers/skins'
 import { get_available_skins } from '@/helpers/skins'
 import { handleSevereError } from '@/store/error.js'
+import { useTheming } from '@/store/theme.ts'
 
 const { formatMessage } = useVIntl()
+const themeStore = useTheming()
+const offlineDevModEnabled = computed(() => themeStore.getFeatureFlag('offline_dev_mod'))
+
+const addAccountTypeModal = useTemplateRef('addAccountTypeModal')
+const addOfflineAccountModal = useTemplateRef('addOfflineAccountModal')
 const { handleError } = injectNotificationManager()
 
 const emit = defineEmits<{
@@ -129,34 +148,62 @@ type MinecraftCredential = {
 		id: string
 		name: string
 	}
+	refresh_token?: string
 }
 
 const accounts: Ref<MinecraftCredential[]> = ref([])
 const loginDisabled = ref(false)
 const defaultUser = ref<string | undefined>()
 const equippedSkin = ref<Skin | null>(null)
+const equippedSkinAccountId = ref<string | null>(null)
 const headUrlCache = ref(new Map<string, string>())
 
 async function refreshValues() {
 	defaultUser.value = await get_default_user().catch(handleError)
 	const userList = await users().catch(handleError)
-	accounts.value = Array.isArray(userList) ? [...userList] : []
-	accounts.value.sort((a, b) => (a.profile?.name ?? '').localeCompare(b.profile?.name ?? ''))
+	accounts.value = Array.isArray(userList)
+		? ([...userList] as unknown as MinecraftCredential[])
+		: []
+	accounts.value.sort((a, b) => {
+		if (a.profile?.name === b.profile?.name) {
+			return a.profile.id.localeCompare(b.profile.id)
+		}
+		return a.profile.name.localeCompare(b.profile.name)
+	})
+
+	const activeAccountId = defaultUser.value
+	const activeAccount = accounts.value.find((account) => account.profile.id === activeAccountId)
+
+	equippedSkin.value = null
+	equippedSkinAccountId.value = null
+
+	if (!activeAccountId || !activeAccount || isOfflineDevAccount(activeAccount)) {
+		return
+	}
 
 	try {
 		const skins = await get_available_skins()
-		equippedSkin.value = skins.find((skin) => skin.is_equipped) ?? null
+		if (defaultUser.value !== activeAccountId) {
+			return
+		}
 
-		if (equippedSkin.value) {
+		const equipped = skins.find((skin) => skin.is_equipped) ?? null
+		equippedSkin.value = equipped
+		equippedSkinAccountId.value = activeAccountId
+
+		if (equipped) {
 			try {
-				const headUrl = await getPlayerHeadUrl(equippedSkin.value)
-				headUrlCache.value.set(equippedSkin.value.texture_key, headUrl)
+				const headUrl = await getPlayerHeadUrl(equipped)
+				headUrlCache.value.set(equipped.texture_key, headUrl)
 			} catch (error) {
 				console.warn('Failed to get head render for equipped skin:', error)
 			}
 		}
 	} catch {
-		equippedSkin.value = null
+		if (defaultUser.value === activeAccountId) {
+			equippedSkin.value = null
+			equippedSkinAccountId.value = null
+		}
 	}
 }
 
@@ -177,37 +224,71 @@ const selectedAccount = computed(() =>
 )
 
 const avatarUrl = computed(() => {
-	if (equippedSkin.value?.texture_key) {
-		const cachedUrl = headUrlCache.value.get(equippedSkin.value.texture_key)
+	const account = selectedAccount.value
+	if (!account) {
+		return 'https://launcher-files.modrinth.com/assets/steve_head.png'
+	}
+
+	const equipped = equippedSkin.value
+	const skinMatchesAccount =
+		equippedSkinAccountId.value === account.profile.id && equipped?.texture_key
+
+	if (skinMatchesAccount && equipped) {
+		const cachedUrl = headUrlCache.value.get(equipped.texture_key)
 		if (cachedUrl) {
 			return cachedUrl
 		}
-		return `https://mc-heads.net/avatar/${equippedSkin.value.texture_key}/128`
+		return `https://mc-heads.net/avatar/${equipped.texture_key}/128`
 	}
-	if (selectedAccount.value?.profile?.id) {
-		return `https://mc-heads.net/avatar/${selectedAccount.value.profile.id}/128`
-	}
-	return 'https://launcher-files.modrinth.com/assets/steve_head.png'
+
+	return `https://mc-heads.net/avatar/${account.profile.id}/128`
 })
 
 function getAccountAvatarUrl(account: MinecraftCredential) {
-	if (
-		account.profile.id === selectedAccount.value?.profile?.id &&
-		equippedSkin.value?.texture_key
-	) {
-		const cachedUrl = headUrlCache.value.get(equippedSkin.value.texture_key)
+	const equipped = equippedSkin.value
+	const skinMatchesAccount =
+		account.profile.id === equippedSkinAccountId.value && equipped?.texture_key
+
+	if (skinMatchesAccount && equipped) {
+		const cachedUrl = headUrlCache.value.get(equipped.texture_key)
 		if (cachedUrl) {
 			return cachedUrl
 		}
 	}
+
 	return `https://mc-heads.net/avatar/${account.profile.id}/128`
 }
 
 async function setAccount(account: MinecraftCredential) {
+	equippedSkin.value = null
+	equippedSkinAccountId.value = null
 	defaultUser.value = account.profile.id
 	await set_default_user(account.profile.id).catch(handleError)
 	await refreshValues()
 	emit('change')
+}
+
+function beginAddAccount() {
+	if (offlineDevModEnabled.value) {
+		addAccountTypeModal.value?.show()
+	} else {
+		void login()
+	}
+}
+
+function onMicrosoftAccountSelected() {
+	addAccountTypeModal.value?.hide()
+	void login()
+}
+
+function onOfflineAccountSelected() {
+	addAccountTypeModal.value?.hide()
+	addOfflineAccountModal.value?.show()
+}
+
+async function onOfflineAccountCreated(account: Awaited<ReturnType<typeof login_flow>>) {
+	await setAccount(account)
+	trackEvent('AccountLogIn')
 }
 
 async function login() {
@@ -233,7 +314,7 @@ async function logout(id: string) {
 	trackEvent('AccountLogOut')
 }
 
-const unlisten = await process_listener(async (e) => {
+const unlisten = await process_listener(async (e: { event: string }) => {
 	if (e.event === 'launched') {
 		await refreshValues()
 	}
@@ -263,6 +344,10 @@ const messages = defineMessages({
 	minecraftAccount: {
 		id: 'minecraft-account.label',
 		defaultMessage: 'Minecraft account',
+	},
+	offlineAccount: {
+		id: 'offline-account.label',
+		defaultMessage: 'Offline account',
 	},
 	signInToMinecraft: {
 		id: 'minecraft-account.sign-in',

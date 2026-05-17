@@ -84,6 +84,14 @@ export const creationFlowMessages = defineMessages({
 		id: 'creation-flow.title.choose-modpack',
 		defaultMessage: 'Choose modpack',
 	},
+	customSetupTitle: {
+		id: 'creation-flow.title.custom-setup',
+		defaultMessage: 'Custom setup',
+	},
+	otherInstanceTypesButton: {
+		id: 'creation-flow.button.other-instance-types',
+		defaultMessage: 'Other instance types',
+	},
 })
 
 export const flowTypeHeadingMessages: Record<FlowType, MessageDescriptor> = {

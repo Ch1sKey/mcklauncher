@@ -5,6 +5,13 @@
  */
 import { invoke } from '@tauri-apps/api/core'
 
+/** Matches `OFFLINE_DEV_ACCOUNT_MARKER` in `packages/app-lib/src/state/minecraft_auth.rs`. */
+export const OFFLINE_DEV_ACCOUNT_MARKER = '__offline_dev_mod__'
+
+export function isOfflineDevAccount(account) {
+	return account?.refresh_token === OFFLINE_DEV_ACCOUNT_MARKER
+}
+
 // Example function:
 // User goes to auth_url to complete flow, and when completed, authenticate_await_completion() returns the credentials
 // export async function authenticate() {
@@ -63,4 +70,24 @@ export async function remove_user(user) {
  */
 export async function users() {
 	return await invoke('plugin:auth|get_users')
+}
+
+/**
+ * @param {string} username
+ * @returns {Promise<Credential>}
+ */
+export async function create_offline_user(username) {
+	return await invoke('plugin:auth|create_offline_user', { username })
+}
+
+export async function getActiveMinecraftAccount() {
+	const defaultId = await get_default_user()
+	if (!defaultId) return null
+
+	const allUsers = await users()
+	return allUsers.find((user) => user.profile?.id === defaultId) ?? null
+}
+
+export async function isActiveMinecraftAccountOffline() {
+	return isOfflineDevAccount(await getActiveMinecraftAccount())
 }

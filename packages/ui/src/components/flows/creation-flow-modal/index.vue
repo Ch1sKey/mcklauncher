@@ -85,7 +85,11 @@ provideCreationFlowContext(ctx)
 async function show() {
 	await ctx.reset()
 	void ctx.prefetchLoaderMetadata()
-	modal.value?.setStage(0)
+	if (props.type === 'instance') {
+		ctx.setSetupType('custom')
+	} else {
+		modal.value?.setStage(0)
+	}
 	modal.value?.show()
 }
 

@@ -15,6 +15,7 @@ import {
 	DownloadIcon,
 	LeftArrowIcon,
 	LibraryIcon,
+	McklauncherIcon,
 	NotepadTextIcon,
 	PlusIcon,
 	RefreshCwIcon,
@@ -75,6 +76,7 @@ import SplashScreen from '@/components/ui/SplashScreen.vue'
 import WindowControls from '@/components/ui/WindowControls.vue'
 import { useIntercomPositioning } from '@/composables/intercom-positioning'
 import { useCheckDisableMouseover } from '@/composables/macCssFix.js'
+import { useOfflineDevAccountSkinsGuard } from '@/composables/useOfflineDevAccountSkinsGuard'
 import { config } from '@/config'
 import { debugAnalytics, initAnalytics, trackEvent } from '@/helpers/analytics'
 import { check_reachable } from '@/helpers/auth.js'
@@ -82,7 +84,7 @@ import { get_user, get_version } from '@/helpers/cache.js'
 import { command_listener, warning_listener } from '@/helpers/events.js'
 import { cancelLogin, get as getCreds, login, logout } from '@/helpers/mr_auth.ts'
 import { create_profile_and_install_from_file } from '@/helpers/pack'
-import { list } from '@/helpers/profile.js'
+import { getLastLaunchedInstanceWorldsPath, list } from '@/helpers/profile.js'
 import { mergeUrlQuery, parseModrinthLink } from '@/helpers/project-links.ts'
 import { get as getSettings, set as setSettings } from '@/helpers/settings.ts'
 import { get_opening_command, initialize_state } from '@/helpers/state'
@@ -116,6 +118,8 @@ import { AppPopupNotificationManager } from './providers/app-popup-notifications
 const themeStore = useTheming()
 const router = useRouter()
 const route = useRoute()
+
+const { offlineDevAccountActive, refreshActiveMinecraftAccount } = useOfflineDevAccountSkinsGuard()
 const intercomBubblePositioning = useIntercomPositioning({ route, themeStore })
 const {
 	sidebarToggled,
@@ -197,7 +201,6 @@ window.addEventListener('online', () => {
 	offline.value = false
 })
 
-const showOnboarding = ref(false)
 const nativeDecorations = ref(false)
 
 const os = ref('')
@@ -291,7 +294,6 @@ async function setupApp() {
 		telemetry,
 		collapsed_navigation,
 		advanced_rendering,
-		onboarded,
 		default_page,
 		toggle_sidebar,
 		developer_mode,
@@ -304,15 +306,10 @@ async function setupApp() {
 		i18n.global.locale.value = locale
 	}
 
-	if (default_page === 'Library') {
-		await router.push('/library')
-	}
-
 	os.value = await getOS()
 	const dev = await isDev()
 	isDevEnvironment.value = dev
 	const version = await getVersion()
-	showOnboarding.value = !onboarded
 
 	nativeDecorations.value = native_decorations
 	if (os.value !== 'MacOS') await getCurrentWindow().setDecorations(native_decorations)
@@ -335,7 +332,7 @@ async function setupApp() {
 	if (telemetry) {
 		initAnalytics()
 		if (dev) debugAnalytics()
-		trackEvent('Launched', { version, dev, onboarded })
+		trackEvent('Launched', { version, dev })
 	}
 
 	if (!dev) document.addEventListener('contextmenu', (event) => event.preventDefault())
@@ -384,7 +381,22 @@ async function setupApp() {
 			console.error('Failed to fetch news articles', error)
 		})
 
-	get_opening_command().then(handleCommand)
+	get_opening_command()
+		.then(async (cmd) => {
+			if (cmd) {
+				await handleCommand(cmd)
+				return
+			}
+
+			const worldsPath = getLastLaunchedInstanceWorldsPath()
+			if (worldsPath) {
+				await router.replace(worldsPath)
+			} else if (default_page === 'Library' || default_page === 'library') {
+				await router.push('/library')
+			}
+		})
+		.catch((err) => console.warn('Startup navigation failed', err))
+
 	fetchCredentials()
 
 	try {
@@ -1239,7 +1251,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			>
 				<CompassIcon />
 			</NavButton>
-			<NavButton v-tooltip.right="'Skins (Beta)'" to="/skins">
+			<NavButton v-if="!offlineDevAccountActive" v-tooltip.right="'Skins (Beta)'" to="/skins">
 				<ChangeSkinIcon />
 			</NavButton>
 			<div class="h-px w-6 mx-auto my-2 bg-surface-5"></div>
@@ -1290,6 +1302,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 		</div>
 		<div data-tauri-drag-region class="app-grid-statusbar bg-bg-raised h-[--top-bar-height] flex">
 			<div data-tauri-drag-region class="flex min-w-0 flex-1 overflow-hidden p-3">
+				<McklauncherIcon class="h-full w-auto shrink-0 pointer-events-none" />
+				<h2 class="text-lg font-extrabold ml-2">MCKLauncher</h2>
 				<div data-tauri-drag-region class="flex shrink-0 items-center gap-1 ml-3">
 					<button
 						class="cursor-pointer p-0 m-0 text-contrast border-none outline-none bg-button-bg rounded-full flex items-center justify-center w-6 h-6 hover:brightness-75 transition-all"
@@ -1423,7 +1437,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 					<div class="p-4 border-0 border-b-[1px] border-[--brand-gradient-border] border-solid">
 						<h3 class="text-base text-primary font-medium m-0">Playing as</h3>
 						<suspense>
-							<AccountsCard ref="accounts" />
+							<AccountsCard ref="accounts" @change="refreshActiveMinecraftAccount" />
 						</suspense>
 					</div>
 				</div>

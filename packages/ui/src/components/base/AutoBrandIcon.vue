@@ -10,7 +10,7 @@ import {
 	InstagramIcon,
 	KoFiIcon,
 	MastodonIcon,
-	ModrinthIcon,
+	MCKLauncherIcon,
 	OpenCollectiveIcon,
 	PatreonIcon,
 	PayPalIcon,
@@ -131,7 +131,7 @@ const services = [
 		keywords: ['curseforge', 'cf', 'curse', 'curse forge'],
 	},
 	{
-		icon: ModrinthIcon,
+		icon: MCKLauncherIcon,
 		keywords: ['modrinth', 'mod rinth', 'modrith', 'mr'],
 	},
 	{

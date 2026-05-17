@@ -20,7 +20,10 @@ function isForwardBlocked(ctx: CreationFlowContextValue): boolean {
 
 export const stageConfig: StageConfigInput<CreationFlowContextValue> = {
 	id: 'custom-setup',
-	title: (ctx) => ctx.formatMessage(flowTypeHeadingMessages[ctx.flowType]),
+	title: (ctx) =>
+		ctx.flowType === 'instance'
+			? ctx.formatMessage(creationFlowMessages.customSetupTitle)
+			: ctx.formatMessage(flowTypeHeadingMessages[ctx.flowType]),
 	stageContent: markRaw(CustomSetupStage),
 	skip: (ctx) =>
 		ctx.setupType.value === 'modpack' ||
@@ -28,7 +31,10 @@ export const stageConfig: StageConfigInput<CreationFlowContextValue> = {
 		ctx.isImportMode.value,
 	cannotNavigateForward: isForwardBlocked,
 	leftButtonConfig: (ctx) => ({
-		label: ctx.formatMessage(commonMessages.backButton),
+		label:
+			ctx.flowType === 'instance'
+				? ctx.formatMessage(creationFlowMessages.otherInstanceTypesButton)
+				: ctx.formatMessage(commonMessages.backButton),
 		icon: LeftArrowIcon,
 		onClick: () => ctx.modal.value?.setStage('setup-type'),
 	}),
