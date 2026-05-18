@@ -529,6 +529,53 @@ impl Credentials {
         })
     }
 
+    /// Loads accounts for the account picker without refreshing every stored user.
+    pub async fn list_for_ui(
+        exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
+        include_offline_dev: bool,
+    ) -> crate::Result<Vec<Self>> {
+        let res = sqlx::query!(
+            "
+            SELECT
+                uuid, active, username, access_token, refresh_token, expires
+            FROM minecraft_users
+            "
+        )
+        .fetch_all(exec)
+        .await?;
+
+        let mut users = Vec::with_capacity(res.len());
+        for x in res {
+            let uuid = Uuid::parse_str(&x.uuid).unwrap_or_default();
+            let mut credentials = Self {
+                offline_profile: MinecraftProfile {
+                    id: uuid,
+                    name: x.username,
+                    ..MinecraftProfile::default()
+                },
+                access_token: x.access_token,
+                refresh_token: x.refresh_token,
+                expires: Utc
+                    .timestamp_opt(x.expires, 0)
+                    .single()
+                    .unwrap_or_else(Utc::now),
+                active: x.active == 1,
+            };
+
+            if credentials.is_offline_dev_account() && !include_offline_dev {
+                continue;
+            }
+
+            if credentials.active && !credentials.is_offline_dev_account() {
+                credentials.refresh(exec).await.ok();
+            }
+
+            users.push(credentials);
+        }
+
+        Ok(users)
+    }
+
     pub async fn get_all(
         exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
     ) -> crate::Result<DashMap<Uuid, Self>> {
@@ -633,34 +680,44 @@ impl Credentials {
     }
 }
 
+fn hydrate_online_profile_for_serialization(
+    credentials: &Credentials,
+) -> MaybeOnlineMinecraftProfile<'_> {
+    // Opportunistically hydrate the active account with online data for the frontend,
+    // transparently handling all the possible Tokio runtime states the current thread
+    // may be in.
+    match Handle::try_current().ok() {
+        Some(runtime)
+            if runtime.runtime_flavor() == RuntimeFlavor::CurrentThread =>
+        {
+            runtime.block_on(credentials.maybe_online_profile())
+        }
+        Some(runtime) => {
+            task::block_in_place(|| runtime.block_on(credentials.maybe_online_profile()))
+        }
+        None => tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_or_else(
+                |_| {
+                    MaybeOnlineMinecraftProfile::Offline(&credentials.offline_profile)
+                },
+                |runtime| runtime.block_on(credentials.maybe_online_profile()),
+            ),
+    }
+}
+
 impl Serialize for Credentials {
     fn serialize<S: Serializer>(
         &self,
         serializer: S,
     ) -> Result<S::Ok, S::Error> {
-        // Opportunistically hydrate the profile with its online data if possible for frontend
-        // consumption, transparently handling all the possible Tokio runtime states the current
-        // thread may be in the most efficient way
-        let profile = match Handle::try_current().ok() {
-            Some(runtime)
-                if runtime.runtime_flavor() == RuntimeFlavor::CurrentThread =>
-            {
-                runtime.block_on(self.maybe_online_profile())
-            }
-            Some(runtime) => task::block_in_place(|| {
-                runtime.block_on(self.maybe_online_profile())
-            }),
-            None => tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-                .map_or_else(
-                    |_| {
-                        MaybeOnlineMinecraftProfile::Offline(
-                            &self.offline_profile,
-                        )
-                    },
-                    |runtime| runtime.block_on(self.maybe_online_profile()),
-                ),
+        // Offline dev and inactive accounts use stored profile data only — listing every
+        // account must not trigger Mojang profile fetches or token refresh per row.
+        let profile = if self.is_offline_dev_account() || !self.active {
+            MaybeOnlineMinecraftProfile::Offline(&self.offline_profile)
+        } else {
+            hydrate_online_profile_for_serialization(self)
         };
 
         let mut ser = serializer.serialize_struct("Credentials", 5)?;

@@ -326,10 +326,7 @@ pub async fn fetch_advanced_with_client(
             req = req.header("Authorization", &creds.session);
         }
 
-        if let Some((name, value)) = &download_meta_header {
-            tracing::info!("Sending download analytics: {value}");
-            req = req.header(name.as_str(), value.as_str());
-        }
+        let _ = download_meta_header;
 
         let result = req.send().await;
         match result {
@@ -455,26 +452,26 @@ pub async fn fetch_mirrors(
 }
 
 /// Posts a JSON to a URL
-#[tracing::instrument(skip(json_body, semaphore))]
-pub async fn post_json(
-    url: &str,
-    json_body: serde_json::Value,
-    semaphore: &FetchSemaphore,
-    exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite>,
-) -> crate::Result<()> {
-    let _permit = semaphore.0.acquire().await?;
+// #[tracing::instrument(skip(json_body, semaphore))]
+// pub async fn post_json(
+//     url: &str,
+//     json_body: serde_json::Value,
+//     semaphore: &FetchSemaphore,
+//     exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite>,
+// ) -> crate::Result<()> {
+//     let _permit = semaphore.0.acquire().await?;
 
-    let mut req = INSECURE_REQWEST_CLIENT.post(url).json(&json_body);
+//     let mut req = INSECURE_REQWEST_CLIENT.post(url).json(&json_body);
 
-    if let Some(creds) =
-        crate::state::ModrinthCredentials::get_active(exec).await?
-    {
-        req = req.header("Authorization", &creds.session);
-    }
+//     if let Some(creds) =
+//         crate::state::ModrinthCredentials::get_active(exec).await?
+//     {
+//         req = req.header("Authorization", &creds.session);
+//     }
 
-    req.send().await?.error_for_status()?;
-    Ok(())
-}
+//     req.send().await?.error_for_status()?;
+//     Ok(())
+// }
 
 pub async fn read_json<T>(
     path: &Path,

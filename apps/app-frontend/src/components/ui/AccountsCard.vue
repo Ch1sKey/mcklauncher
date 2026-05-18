@@ -160,7 +160,9 @@ const headUrlCache = ref(new Map<string, string>())
 
 async function refreshValues() {
 	defaultUser.value = await get_default_user().catch(handleError)
-	const userList = await users().catch(handleError)
+	const userList = await users({ includeOfflineDev: offlineDevModEnabled.value }).catch(
+		handleError,
+	)
 	accounts.value = Array.isArray(userList)
 		? ([...userList] as unknown as MinecraftCredential[])
 		: []

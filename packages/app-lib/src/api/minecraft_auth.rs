@@ -81,12 +81,12 @@ pub async fn remove_user(uuid: uuid::Uuid) -> crate::Result<()> {
     Ok(())
 }
 
-/// Get a copy of the list of all user credentials
+/// Listed user credentials for the UI. Offline dev accounts are omitted unless
+/// `include_offline_dev` is true. Only the active account is refreshed.
 #[tracing::instrument]
-pub async fn users() -> crate::Result<Vec<Credentials>> {
+pub async fn users(include_offline_dev: bool) -> crate::Result<Vec<Credentials>> {
     let state = State::get().await?;
-    let users = Credentials::get_all(&state.pool).await?;
-    Ok(users.into_iter().map(|x| x.1).collect())
+    Ok(Credentials::list_for_ui(&state.pool, include_offline_dev).await?)
 }
 
 #[tracing::instrument]

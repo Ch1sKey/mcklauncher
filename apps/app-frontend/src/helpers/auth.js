@@ -65,11 +65,12 @@ export async function remove_user(user) {
 }
 
 /**
- * Returns a list of users
+ * Returns a list of users (Microsoft accounts by default).
+ * @param {{ includeOfflineDev?: boolean }} [options]
  * @returns {Promise<Credential[]>}
  */
-export async function users() {
-	return await invoke('plugin:auth|get_users')
+export async function users({ includeOfflineDev = false } = {}) {
+	return await invoke('plugin:auth|get_users', { includeOfflineDev })
 }
 
 /**
@@ -84,7 +85,7 @@ export async function getActiveMinecraftAccount() {
 	const defaultId = await get_default_user()
 	if (!defaultId) return null
 
-	const allUsers = await users()
+	const allUsers = await users({ includeOfflineDev: true })
 	return allUsers.find((user) => user.profile?.id === defaultId) ?? null
 }
 

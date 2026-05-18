@@ -77,6 +77,7 @@ import WindowControls from '@/components/ui/WindowControls.vue'
 import { useIntercomPositioning } from '@/composables/intercom-positioning'
 import { useCheckDisableMouseover } from '@/composables/macCssFix.js'
 import { useOfflineDevAccountSkinsGuard } from '@/composables/useOfflineDevAccountSkinsGuard'
+import { useOfflineDevModShortcut } from '@/composables/useOfflineDevModShortcut'
 import { config } from '@/config'
 import { debugAnalytics, initAnalytics, trackEvent } from '@/helpers/analytics'
 import { check_reachable } from '@/helpers/auth.js'
@@ -133,6 +134,13 @@ const {
 const notificationManager = new AppNotificationManager()
 provideNotificationManager(notificationManager)
 const { handleError, addNotification } = notificationManager
+
+useOfflineDevModShortcut((enabled) => {
+	addNotification({
+		title: enabled ? 'Offline dev mod enabled' : 'Offline dev mod disabled',
+		type: 'info',
+	})
+})
 
 const popupNotificationManager = new AppPopupNotificationManager()
 providePopupNotificationManager(popupNotificationManager)
