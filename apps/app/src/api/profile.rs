@@ -41,6 +41,7 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             profile_kill,
             profile_edit,
             profile_edit_icon,
+            profile_edit_icon_bytes,
             profile_export_mrpack,
             profile_get_pack_export_candidates,
         ])
@@ -494,4 +495,15 @@ pub async fn profile_edit_icon(
 ) -> Result<()> {
     profile::edit_icon(path, icon_path).await?;
     Ok(())
+}
+
+// Sets a profile icon from image bytes (bundled defaults, etc.)
+// invoke('plugin:profile|profile_edit_icon_bytes')
+#[tauri::command]
+pub async fn profile_edit_icon_bytes(
+    path: &str,
+    icon_bytes: Vec<u8>,
+    file_name: String,
+) -> Result<String> {
+    Ok(profile::edit_icon_bytes(path, icon_bytes, &file_name).await?)
 }

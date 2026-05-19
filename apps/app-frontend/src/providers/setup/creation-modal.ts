@@ -12,6 +12,7 @@ import { useRouter } from 'vue-router'
 import type UnknownPackWarningModal from '@/components/ui/install_flow/UnknownPackWarningModal.vue'
 import type ModpackAlreadyInstalledModal from '@/components/ui/modal/ModpackAlreadyInstalledModal.vue'
 import { trackEvent } from '@/helpers/analytics'
+import { applyInstanceIconPick } from '@/helpers/apply-instance-icon-pick'
 import { get_project_versions, get_search_results } from '@/helpers/cache.js'
 import { import_instance } from '@/helpers/import.js'
 import { get_loader_versions as getLoaderManifest } from '@/helpers/metadata.js'
@@ -58,6 +59,29 @@ export function setupCreationModal(
 	provide('showCreationModal', () => {
 		installationModal.value?.show()
 	})
+
+	async function applyCreationInstanceIcon(
+		profilePath: string,
+		config: CreationFlowContextValue,
+	) {
+		if (config.instanceIconPath.value) {
+			await applyInstanceIconPick(profilePath, {
+				source: 'file',
+				path: config.instanceIconPath.value,
+			})
+			return
+		}
+
+		const iconFile = config.instanceIcon.value
+		if (!iconFile) return
+
+		const bytes = new Uint8Array(await iconFile.arrayBuffer())
+		await applyInstanceIconPick(profilePath, {
+			source: 'default',
+			bytes,
+			fileName: iconFile.name,
+		})
+	}
 
 	async function proceedWithModpackCreation(
 		projectId: string,
@@ -137,17 +161,21 @@ export function setupCreationModal(
 			const loaderVersion = config.hideLoaderVersion.value
 				? null
 				: (config.selectedLoaderVersion.value ?? config.loaderVersionType.value)
-			const iconPath = config.instanceIconPath.value ?? null
 			const name = config.instanceName.value.trim() || config.autoInstanceName.value
+			const hasIcon = !!(config.instanceIconPath.value || config.instanceIcon.value)
 
-			await create(
+			const profilePath = await create(
 				name,
 				config.selectedGameVersion.value!,
 				loader as InstanceLoader,
 				loaderVersion,
-				iconPath,
+				null,
 				false,
 			).catch(handleError)
+
+			if (profilePath && hasIcon) {
+				await applyCreationInstanceIcon(profilePath, config).catch(handleError)
+			}
 
 			trackEvent('InstanceCreate', {
 				source: 'CreationModal',

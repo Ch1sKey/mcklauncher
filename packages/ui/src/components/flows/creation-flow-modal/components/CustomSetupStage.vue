@@ -2,7 +2,7 @@
 	<div class="space-y-6">
 		<!-- Instance-specific: Icon upload -->
 		<div v-if="ctx.flowType === 'instance'" class="flex items-center gap-4">
-			<Avatar :src="ctx.instanceIconUrl.value ?? undefined" size="5rem" />
+			<Avatar :src="instanceIconUrl ?? undefined" size="5rem" />
 			<div class="flex flex-col gap-2">
 				<ButtonStyled type="outlined">
 					<button @click="triggerIconInput">
@@ -11,7 +11,7 @@
 					</button>
 				</ButtonStyled>
 				<ButtonStyled type="outlined">
-					<button :disabled="!ctx.instanceIcon.value" @click="removeIcon">
+					<button :disabled="!instanceIcon" @click="removeIcon">
 						<XIcon />
 						{{ formatMessage(messages.removeIcon) }}
 					</button>
@@ -176,6 +176,9 @@ const {
 	selectedLoaderVersion,
 	hideLoaderChips,
 	hideLoaderVersion,
+	instanceIcon,
+	instanceIconUrl,
+	instanceIconPath,
 } = ctx
 
 const messages = defineMessages({
@@ -306,16 +309,16 @@ const filePicker = injectFilePicker()
 async function triggerIconInput() {
 	const picked = await filePicker.pickImage()
 	if (picked) {
-		ctx.instanceIcon.value = picked.file
-		ctx.instanceIconUrl.value = picked.previewUrl
-		ctx.instanceIconPath.value = picked.path ?? null
+		instanceIcon.value = picked.file
+		instanceIconUrl.value = picked.previewUrl
+		instanceIconPath.value = picked.path ?? null
 	}
 }
 
 function removeIcon() {
-	ctx.instanceIcon.value = null
-	ctx.instanceIconUrl.value = null
-	ctx.instanceIconPath.value = null
+	instanceIcon.value = null
+	instanceIconUrl.value = null
+	instanceIconPath.value = null
 }
 
 const loaderVersionsLoading = ref(false)

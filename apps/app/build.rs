@@ -192,6 +192,7 @@ fn main() {
                         "profile_kill",
                         "profile_edit",
                         "profile_edit_icon",
+                        "profile_edit_icon_bytes",
                         "profile_export_mrpack",
                         "profile_get_pack_export_candidates",
                     ])

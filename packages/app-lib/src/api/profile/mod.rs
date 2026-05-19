@@ -281,6 +281,39 @@ pub async fn edit_icon(
     }
 }
 
+/// Sets a profile icon from raw image bytes (e.g. bundled default icons fetched in the UI).
+pub async fn edit_icon_bytes(
+    path: &str,
+    icon_bytes: Vec<u8>,
+    file_name: &str,
+) -> crate::Result<String> {
+    let state = State::get().await?;
+
+    let mut profile = get(path).await?.ok_or_else(|| {
+        crate::ErrorKind::UnmanagedProfileError(path.to_string()).as_error()
+    })?;
+
+    profile
+        .set_icon(
+            &state.directories.caches_dir(),
+            &state.io_semaphore,
+            bytes::Bytes::from(icon_bytes),
+            file_name,
+        )
+        .await?;
+
+    let icon_path = profile
+        .icon_path
+        .clone()
+        .ok_or_else(|| crate::ErrorKind::OtherError("failed to cache icon".into()).as_error())?;
+
+    profile.upsert(&state.pool).await?;
+
+    emit_profile(path, ProfilePayloadType::Edited).await?;
+
+    Ok(icon_path)
+}
+
 // Gets the optimal JRE key for the given profile, using Daedalus
 // Generally this would be used for profile_create, to get the optimal JRE key
 // this can be overwritten by the user a profile-by-profile basis

@@ -62,6 +62,7 @@ import AccountsCard from '@/components/ui/AccountsCard.vue'
 import AppActionBar from '@/components/ui/AppActionBar.vue'
 import Breadcrumbs from '@/components/ui/Breadcrumbs.vue'
 import ErrorModal from '@/components/ui/ErrorModal.vue'
+import InstanceIconPickerHost from '@/components/ui/InstanceIconPickerHost.vue'
 import AddServerToInstanceModal from '@/components/ui/install_flow/AddServerToInstanceModal.vue'
 import IncompatibilityWarningModal from '@/components/ui/install_flow/IncompatibilityWarningModal.vue'
 import UnknownPackWarningModal from '@/components/ui/install_flow/UnknownPackWarningModal.vue'
@@ -1215,11 +1216,11 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 <template>
 	<SplashScreen v-if="!stateFailed" ref="splashScreen" data-tauri-drag-region />
 	<div id="teleports"></div>
-	<div
-		v-if="stateInitialized"
-		class="app-grid-layout relative"
-		:class="{ 'disable-advanced-rendering': !themeStore.advancedRendering }"
-	>
+	<InstanceIconPickerHost v-if="stateInitialized">
+		<div
+			class="app-grid-layout relative"
+			:class="{ 'disable-advanced-rendering': !themeStore.advancedRendering }"
+		>
 		<Transition name="fade">
 			<div
 				v-if="restarting"
@@ -1471,6 +1472,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			</div>
 		</div>
 	</div>
+	</InstanceIconPickerHost>
 	<I18nDebugPanel />
 	<NotificationPanel :has-sidebar="sidebarVisible" />
 	<PopupNotificationPanel :has-sidebar="sidebarVisible" />

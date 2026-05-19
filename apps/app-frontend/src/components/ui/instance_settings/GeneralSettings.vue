@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { CopyIcon, EditIcon, PlusIcon, SpinnerIcon, TrashIcon, UploadIcon } from '@modrinth/assets'
+import { CopyIcon, EditIcon, PlusIcon, SpinnerIcon, TrashIcon } from '@modrinth/assets'
 import {
 	Avatar,
 	ButtonStyled,
 	Checkbox,
 	defineMessages,
 	injectNotificationManager,
-	OverflowMenu,
 	StyledInput,
 	useVIntl,
 } from '@modrinth/ui'
@@ -16,8 +15,11 @@ import { computed, type Ref, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import ConfirmDeleteInstanceModal from '@/components/ui/modal/ConfirmDeleteInstanceModal.vue'
+import { applyInstanceIconPick } from '@/helpers/apply-instance-icon-pick'
 import { trackEvent } from '@/helpers/analytics'
+import type { InstanceIconPickResult } from '@/helpers/instance-icon-pick'
 import { duplicate, edit, edit_icon, list, remove } from '@/helpers/profile'
+import { getInstanceIconPicker } from '@/providers/instance-icon-picker'
 import { injectInstanceSettings } from '@/providers/instance-settings'
 
 import type { GameInstance } from '../../../helpers/types'
@@ -57,8 +59,13 @@ async function resetIcon() {
 	trackEvent('InstanceRemoveIcon')
 }
 
-async function setIcon() {
-	const value = await open({
+async function pickIcon(): Promise<InstanceIconPickResult | null> {
+	const picker = getInstanceIconPicker()
+	if (picker) {
+		return picker.pick()
+	}
+
+	const path = await open({
 		multiple: false,
 		filters: [
 			{
@@ -68,12 +75,21 @@ async function setIcon() {
 		],
 	})
 
-	if (!value) return
+	if (!path) return null
 
-	icon.value = value
-	await edit_icon(instance.value.path, icon.value).catch(handleError)
+	return { source: 'file', path }
+}
 
-	trackEvent('InstanceSetIcon')
+async function setIcon() {
+	const pick = await pickIcon()
+	if (!pick) return
+
+	try {
+		icon.value = await applyInstanceIconPick(instance.value.path, pick)
+		trackEvent('InstanceSetIcon')
+	} catch (error) {
+		handleError(error)
+	}
 }
 
 const editProfileObject = computed(() => ({
@@ -147,14 +163,6 @@ const messages = defineMessages({
 		id: 'instance.settings.tabs.general.edit-icon',
 		defaultMessage: 'Edit icon',
 	},
-	selectIcon: {
-		id: 'instance.settings.tabs.general.edit-icon.select',
-		defaultMessage: 'Select icon',
-	},
-	replaceIcon: {
-		id: 'instance.settings.tabs.general.edit-icon.replace',
-		defaultMessage: 'Replace icon',
-	},
 	removeIcon: {
 		id: 'instance.settings.tabs.general.edit-icon.remove',
 		defaultMessage: 'Remove icon',
@@ -201,22 +209,13 @@ const messages = defineMessages({
 		<div class="float-end ml-10 relative group w-fit">
 			<div class="flex flex-col gap-1">
 				<span class="text-lg font-semibold text-contrast">Icon</span>
-				<div class="group relative w-fit">
-					<OverflowMenu
+				<div class="flex flex-col items-center gap-2">
+					<button
 						v-tooltip="formatMessage(messages.editIcon)"
-						class="bg-transparent border-none appearance-none p-0 m-0 cursor-pointer group-active:scale-95 transition-transform"
-						:options="[
-							{
-								id: 'select',
-								action: () => setIcon(),
-							},
-							{
-								id: 'remove',
-								color: 'danger',
-								action: () => resetIcon(),
-								shown: !!icon,
-							},
-						]"
+						type="button"
+						class="group relative w-fit cursor-pointer border-none bg-transparent p-0 m-0 appearance-none transition-transform active:scale-95"
+						:aria-label="formatMessage(messages.editIcon)"
+						@click="setIcon"
 					>
 						<Avatar
 							:src="icon ? convertFileSrc(icon) : icon"
@@ -226,16 +225,17 @@ const messages = defineMessages({
 							no-shadow
 						/>
 						<div
-							class="absolute top-0 h-full w-full flex items-center justify-center opacity-0 transition-all group-hover:opacity-100"
+							class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100"
 						>
 							<EditIcon aria-hidden="true" class="h-10 w-10 text-primary" />
 						</div>
-						<template #select>
-							<UploadIcon />
-							{{ icon ? formatMessage(messages.replaceIcon) : formatMessage(messages.selectIcon) }}
-						</template>
-						<template #remove> <TrashIcon /> {{ formatMessage(messages.removeIcon) }} </template>
-					</OverflowMenu>
+					</button>
+					<ButtonStyled v-if="icon" type="standard">
+						<button type="button" class="!shadow-none text-sm" @click="resetIcon">
+							<TrashIcon />
+							{{ formatMessage(messages.removeIcon) }}
+						</button>
+					</ButtonStyled>
 				</div>
 			</div>
 		</div>

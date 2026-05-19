@@ -303,6 +303,19 @@ export async function edit_icon(path: string, iconPath: string | null): Promise<
 	return await invoke('plugin:profile|profile_edit_icon', { path, iconPath })
 }
 
+/** Sets icon from raw bytes; returns cached icon path (same pipeline as `edit_icon` after file pick). */
+export async function edit_icon_bytes(
+	path: string,
+	iconBytes: Uint8Array,
+	fileName: string,
+): Promise<string> {
+	return await invoke('plugin:profile|profile_edit_icon_bytes', {
+		path,
+		iconBytes: Array.from(iconBytes),
+		fileName,
+	})
+}
+
 export async function finish_install(instance: GameInstance): Promise<void> {
 	if (instance.install_stage !== 'pack_installed') {
 		const linkedData = instance.linked_data
