@@ -62,10 +62,10 @@ import AccountsCard from '@/components/ui/AccountsCard.vue'
 import AppActionBar from '@/components/ui/AppActionBar.vue'
 import Breadcrumbs from '@/components/ui/Breadcrumbs.vue'
 import ErrorModal from '@/components/ui/ErrorModal.vue'
-import InstanceIconPickerHost from '@/components/ui/InstanceIconPickerHost.vue'
 import AddServerToInstanceModal from '@/components/ui/install_flow/AddServerToInstanceModal.vue'
 import IncompatibilityWarningModal from '@/components/ui/install_flow/IncompatibilityWarningModal.vue'
 import UnknownPackWarningModal from '@/components/ui/install_flow/UnknownPackWarningModal.vue'
+import InstanceIconPickerHost from '@/components/ui/InstanceIconPickerHost.vue'
 import MinecraftAuthErrorModal from '@/components/ui/minecraft-auth-error-modal/MinecraftAuthErrorModal.vue'
 import AppSettingsModal from '@/components/ui/modal/AppSettingsModal.vue'
 import AuthGrantFlowWaitModal from '@/components/ui/modal/AuthGrantFlowWaitModal.vue'
@@ -1221,257 +1221,257 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			class="app-grid-layout relative"
 			:class="{ 'disable-advanced-rendering': !themeStore.advancedRendering }"
 		>
-		<Transition name="fade">
-			<div
-				v-if="restarting"
-				data-tauri-drag-region
-				class="inset-0 fixed bg-black/80 backdrop-blur z-[200] flex items-center justify-center"
-			>
-				<span
+			<Transition name="fade">
+				<div
+					v-if="restarting"
 					data-tauri-drag-region
-					class="flex items-center gap-4 text-contrast font-semibold text-xl select-none cursor-default"
+					class="inset-0 fixed bg-black/80 backdrop-blur z-[200] flex items-center justify-center"
 				>
-					<RefreshCwIcon data-tauri-drag-region class="animate-spin w-6 h-6" />
-					Restarting...
-				</span>
-			</div>
-		</Transition>
-		<Suspense>
-			<AppSettingsModal ref="settingsModal" />
-		</Suspense>
-		<Suspense>
-			<AuthGrantFlowWaitModal ref="modrinthLoginFlowWaitModal" @flow-cancel="cancelLogin" />
-		</Suspense>
-		<CreationFlowModal
-			ref="installationModal"
-			type="instance"
-			show-snapshot-toggle
-			:fetch-existing-instance-names="fetchExistingInstanceNames"
-			:search-modpacks="searchModpacks"
-			:get-project-versions="getProjectVersions"
-			:get-loader-manifest="getLoaderManifest"
-			@create="handleCreate"
-			@browse-modpacks="handleBrowseModpacks"
-		/>
-		<UnknownPackWarningModal ref="unknownPackWarningModal" />
-		<div
-			class="app-grid-navbar bg-bg-raised flex flex-col p-[0.5rem] pt-0 gap-[0.5rem] w-[--left-bar-width]"
-		>
-			<NavButton
-				v-tooltip.right="'Library'"
-				to="/library"
-				:is-primary="(r) => r.path === '/library' || r.path === '/library'"
-				:is-subpage="
-					() =>
-						route.path.startsWith('/instance') ||
-						((route.path.startsWith('/browse') || route.path.startsWith('/project')) &&
-							route.query.i)
-				"
-			>
-				<LibraryIcon />
-			</NavButton>
-			<NavButton
-				v-tooltip.right="'Discover content'"
-				to="/browse/modpack"
-				:is-primary="() => route.path.startsWith('/browse') && !route.query.i"
-				:is-subpage="(route) => route.path.startsWith('/project') && !route.query.i"
-			>
-				<CompassIcon />
-			</NavButton>
-			<NavButton v-if="!offlineDevAccountActive" v-tooltip.right="'Skins (Beta)'" to="/skins">
-				<ChangeSkinIcon />
-			</NavButton>
-			<div class="h-px w-6 mx-auto my-2 bg-surface-5"></div>
-			<suspense>
-				<QuickInstanceSwitcher />
-			</suspense>
-			<NavButton
-				v-tooltip.right="'Create new instance'"
-				:to="() => installationModal?.show()"
-				:disabled="offline"
-			>
-				<PlusIcon />
-			</NavButton>
-			<div class="flex flex-grow"></div>
-			<Transition name="nav-button-animated">
-				<div v-if="availableUpdate && !restarting && (finishedDownloading || metered)">
-					<NavButton
-						v-tooltip.right="
-							formatMessage(
-								finishedDownloading
-									? messages.reloadToUpdate
-									: downloadProgress === 0
-										? messages.downloadUpdate
-										: messages.downloadingUpdate,
-								{
-									percent: downloadPercent,
-								},
-							)
-						"
-						:to="finishedDownloading ? installUpdate : downloadAvailableUpdate"
+					<span
+						data-tauri-drag-region
+						class="flex items-center gap-4 text-contrast font-semibold text-xl select-none cursor-default"
 					>
-						<ProgressSpinner
-							v-if="downloadProgress > 0 && downloadProgress < 1"
-							class="text-brand"
-							:progress="downloadProgress"
-						/>
-						<RefreshCwIcon v-else-if="finishedDownloading" class="text-brand" />
-						<DownloadIcon v-else class="text-brand" />
-					</NavButton>
+						<RefreshCwIcon data-tauri-drag-region class="animate-spin w-6 h-6" />
+						Restarting...
+					</span>
 				</div>
 			</Transition>
-			<NavButton
-				v-tooltip.right="formatMessage(commonMessages.settingsLabel)"
-				:to="() => $refs.settingsModal.show()"
+			<Suspense>
+				<AppSettingsModal ref="settingsModal" />
+			</Suspense>
+			<Suspense>
+				<AuthGrantFlowWaitModal ref="modrinthLoginFlowWaitModal" @flow-cancel="cancelLogin" />
+			</Suspense>
+			<CreationFlowModal
+				ref="installationModal"
+				type="instance"
+				show-snapshot-toggle
+				:fetch-existing-instance-names="fetchExistingInstanceNames"
+				:search-modpacks="searchModpacks"
+				:get-project-versions="getProjectVersions"
+				:get-loader-manifest="getLoaderManifest"
+				@create="handleCreate"
+				@browse-modpacks="handleBrowseModpacks"
+			/>
+			<UnknownPackWarningModal ref="unknownPackWarningModal" />
+			<div
+				class="app-grid-navbar bg-bg-raised flex flex-col p-[0.5rem] pt-0 gap-[0.5rem] w-[--left-bar-width]"
 			>
-				<SettingsIcon />
-			</NavButton>
-		</div>
-		<div data-tauri-drag-region class="app-grid-statusbar bg-bg-raised h-[--top-bar-height] flex">
-			<div data-tauri-drag-region class="flex min-w-0 flex-1 overflow-hidden p-3">
-				<McklauncherIcon class="h-full w-auto shrink-0 pointer-events-none" />
-				<h2 class="text-lg font-extrabold ml-2">MCKLauncher</h2>
-				<Badge color="red" type="alpha" class="ml-2 shrink-0 self-center pointer-events-none" />
-				<div data-tauri-drag-region class="flex shrink-0 items-center gap-1 ml-3">
-					<button
-						class="cursor-pointer p-0 m-0 text-contrast border-none outline-none bg-button-bg rounded-full flex items-center justify-center w-6 h-6 hover:brightness-75 transition-all"
-						@click="router.back()"
-					>
-						<LeftArrowIcon />
-					</button>
-					<button
-						class="cursor-pointer p-0 m-0 text-contrast border-none outline-none bg-button-bg rounded-full flex items-center justify-center w-6 h-6 hover:brightness-75 transition-all"
-						@click="router.forward()"
-					>
-						<RightArrowIcon />
-					</button>
-				</div>
-				<Breadcrumbs class="pt-[2px]" />
-			</div>
-			<section data-tauri-drag-region class="flex shrink-0 ml-auto items-center">
-				<ButtonStyled
-					v-if="!forceSidebar && themeStore.toggleSidebar"
-					:type="sidebarToggled ? 'standard' : 'transparent'"
-					circular
+				<NavButton
+					v-tooltip.right="'Library'"
+					to="/library"
+					:is-primary="(r) => r.path === '/library' || r.path === '/library'"
+					:is-subpage="
+						() =>
+							route.path.startsWith('/instance') ||
+							((route.path.startsWith('/browse') || route.path.startsWith('/project')) &&
+								route.query.i)
+					"
 				>
-					<button
-						class="mr-3 transition-transform"
-						:class="{ 'rotate-180': !sidebarToggled }"
-						@click="sidebarToggled = !sidebarToggled"
-					>
-						<RightArrowIcon />
-					</button>
-				</ButtonStyled>
-				<div class="flex mr-3">
-					<Suspense>
-						<AppActionBar />
-					</Suspense>
-				</div>
-				<WindowControls />
-			</section>
-		</div>
-	</div>
-	<div
-		v-if="stateInitialized"
-		class="app-contents"
-		:class="{
-			'sidebar-enabled': sidebarVisible,
-			'disable-advanced-rendering': !themeStore.advancedRendering,
-		}"
-	>
-		<div class="app-viewport flex-grow router-view">
-			<transition name="popup-survey">
-				<div
-					v-if="availableSurvey"
-					class="w-[400px] z-20 fixed -bottom-12 pb-16 right-[--right-bar-width] mr-4 rounded-t-2xl card-shadow bg-bg-raised border-surface-5 border-[1px] border-solid border-b-0 p-4"
+					<LibraryIcon />
+				</NavButton>
+				<NavButton
+					v-tooltip.right="'Discover content'"
+					to="/browse/modpack"
+					:is-primary="() => route.path.startsWith('/browse') && !route.query.i"
+					:is-subpage="(route) => route.path.startsWith('/project') && !route.query.i"
 				>
-					<h2 class="text-lg font-extrabold mt-0 mb-2">Hey there MCKLauncher user!</h2>
-					<p class="m-0 leading-tight">
-						Would you mind answering a few questions about your experience with MCKLauncher?
-					</p>
-					<p class="mt-3 mb-4 leading-tight">
-						This feedback will go directly to the MCKLauncher team and help guide future updates!
-					</p>
-					<div class="flex gap-2">
-						<ButtonStyled color="brand">
-							<button @click="openSurvey"><NotepadTextIcon /> Take survey</button>
-						</ButtonStyled>
-						<ButtonStyled>
-							<button @click="dismissSurvey"><XIcon /> No thanks</button>
-						</ButtonStyled>
+					<CompassIcon />
+				</NavButton>
+				<NavButton v-if="!offlineDevAccountActive" v-tooltip.right="'Skins (Beta)'" to="/skins">
+					<ChangeSkinIcon />
+				</NavButton>
+				<div class="h-px w-6 mx-auto my-2 bg-surface-5"></div>
+				<suspense>
+					<QuickInstanceSwitcher />
+				</suspense>
+				<NavButton
+					v-tooltip.right="'Create new instance'"
+					:to="() => installationModal?.show()"
+					:disabled="offline"
+				>
+					<PlusIcon />
+				</NavButton>
+				<div class="flex flex-grow"></div>
+				<Transition name="nav-button-animated">
+					<div v-if="availableUpdate && !restarting && (finishedDownloading || metered)">
+						<NavButton
+							v-tooltip.right="
+								formatMessage(
+									finishedDownloading
+										? messages.reloadToUpdate
+										: downloadProgress === 0
+											? messages.downloadUpdate
+											: messages.downloadingUpdate,
+									{
+										percent: downloadPercent,
+									},
+								)
+							"
+							:to="finishedDownloading ? installUpdate : downloadAvailableUpdate"
+						>
+							<ProgressSpinner
+								v-if="downloadProgress > 0 && downloadProgress < 1"
+								class="text-brand"
+								:progress="downloadProgress"
+							/>
+							<RefreshCwIcon v-else-if="finishedDownloading" class="text-brand" />
+							<DownloadIcon v-else class="text-brand" />
+						</NavButton>
 					</div>
+				</Transition>
+				<NavButton
+					v-tooltip.right="formatMessage(commonMessages.settingsLabel)"
+					:to="() => $refs.settingsModal.show()"
+				>
+					<SettingsIcon />
+				</NavButton>
+			</div>
+			<div data-tauri-drag-region class="app-grid-statusbar bg-bg-raised h-[--top-bar-height] flex">
+				<div data-tauri-drag-region class="flex min-w-0 flex-1 overflow-hidden p-3">
+					<McklauncherIcon class="h-full w-auto shrink-0 pointer-events-none" />
+					<h2 class="text-lg font-extrabold ml-2">MCKLauncher</h2>
+					<Badge color="red" type="alpha" class="ml-2 shrink-0 self-center pointer-events-none" />
+					<div data-tauri-drag-region class="flex shrink-0 items-center gap-1 ml-3">
+						<button
+							class="cursor-pointer p-0 m-0 text-contrast border-none outline-none bg-button-bg rounded-full flex items-center justify-center w-6 h-6 hover:brightness-75 transition-all"
+							@click="router.back()"
+						>
+							<LeftArrowIcon />
+						</button>
+						<button
+							class="cursor-pointer p-0 m-0 text-contrast border-none outline-none bg-button-bg rounded-full flex items-center justify-center w-6 h-6 hover:brightness-75 transition-all"
+							@click="router.forward()"
+						>
+							<RightArrowIcon />
+						</button>
+					</div>
+					<Breadcrumbs class="pt-[2px]" />
 				</div>
-			</transition>
-			<div
-				class="loading-indicator-container h-8 fixed z-50 pointer-events-none"
-				:style="{
-					top: 'calc(var(--top-bar-height))',
-					left: 'calc(var(--left-bar-width))',
-					width: 'calc(100% - var(--left-bar-width) - var(--right-bar-width))',
-				}"
-			>
-				<LoadingBar position="absolute" />
+				<section data-tauri-drag-region class="flex shrink-0 ml-auto items-center">
+					<ButtonStyled
+						v-if="!forceSidebar && themeStore.toggleSidebar"
+						:type="sidebarToggled ? 'standard' : 'transparent'"
+						circular
+					>
+						<button
+							class="mr-3 transition-transform"
+							:class="{ 'rotate-180': !sidebarToggled }"
+							@click="sidebarToggled = !sidebarToggled"
+						>
+							<RightArrowIcon />
+						</button>
+					</ButtonStyled>
+					<div class="flex mr-3">
+						<Suspense>
+							<AppActionBar />
+						</Suspense>
+					</div>
+					<WindowControls />
+				</section>
 			</div>
-			<div
-				v-if="themeStore.featureFlags.page_path"
-				class="absolute bottom-0 left-0 m-2 bg-tooltip-bg text-tooltip-text font-semibold rounded-full px-2 py-1 text-xs z-50"
-			>
-				{{ route.fullPath }}
-			</div>
-			<div
-				id="background-teleport-target"
-				class="absolute h-full -z-10 rounded-tl-[--radius-xl] overflow-hidden"
-				:style="{
-					width: 'calc(100% - var(--right-bar-width))',
-				}"
-			></div>
-			<Admonition
-				v-if="criticalErrorMessage"
-				type="critical"
-				:header="criticalErrorMessage.header"
-				class="m-6 mb-0"
-			>
-				<div
-					class="markdown-body text-primary"
-					v-html="renderString(criticalErrorMessage.body ?? '')"
-				></div>
-			</Admonition>
-			<Admonition
-				v-if="authUnreachable"
-				type="warning"
-				:header="formatMessage(messages.authUnreachableHeader)"
-				class="m-6 mb-0"
-			>
-				{{ formatMessage(messages.authUnreachableBody) }}
-			</Admonition>
-			<RouterView v-slot="{ Component }">
-				<template v-if="Component">
-					<Suspense @pending="onSuspensePending" @resolve="onSuspenseResolve">
-						<component :is="Component"></component>
-					</Suspense>
-				</template>
-			</RouterView>
 		</div>
 		<div
-			class="app-sidebar mt-px shrink-0 flex flex-col border-0 border-l-[1px] border-[--brand-gradient-border] border-solid"
+			v-if="stateInitialized"
+			class="app-contents"
+			:class="{
+				'sidebar-enabled': sidebarVisible,
+				'disable-advanced-rendering': !themeStore.advancedRendering,
+			}"
 		>
+			<div class="app-viewport flex-grow router-view">
+				<transition name="popup-survey">
+					<div
+						v-if="availableSurvey"
+						class="w-[400px] z-20 fixed -bottom-12 pb-16 right-[--right-bar-width] mr-4 rounded-t-2xl card-shadow bg-bg-raised border-surface-5 border-[1px] border-solid border-b-0 p-4"
+					>
+						<h2 class="text-lg font-extrabold mt-0 mb-2">Hey there MCKLauncher user!</h2>
+						<p class="m-0 leading-tight">
+							Would you mind answering a few questions about your experience with MCKLauncher?
+						</p>
+						<p class="mt-3 mb-4 leading-tight">
+							This feedback will go directly to the MCKLauncher team and help guide future updates!
+						</p>
+						<div class="flex gap-2">
+							<ButtonStyled color="brand">
+								<button @click="openSurvey"><NotepadTextIcon /> Take survey</button>
+							</ButtonStyled>
+							<ButtonStyled>
+								<button @click="dismissSurvey"><XIcon /> No thanks</button>
+							</ButtonStyled>
+						</div>
+					</div>
+				</transition>
+				<div
+					class="loading-indicator-container h-8 fixed z-50 pointer-events-none"
+					:style="{
+						top: 'calc(var(--top-bar-height))',
+						left: 'calc(var(--left-bar-width))',
+						width: 'calc(100% - var(--left-bar-width) - var(--right-bar-width))',
+					}"
+				>
+					<LoadingBar position="absolute" />
+				</div>
+				<div
+					v-if="themeStore.featureFlags.page_path"
+					class="absolute bottom-0 left-0 m-2 bg-tooltip-bg text-tooltip-text font-semibold rounded-full px-2 py-1 text-xs z-50"
+				>
+					{{ route.fullPath }}
+				</div>
+				<div
+					id="background-teleport-target"
+					class="absolute h-full -z-10 rounded-tl-[--radius-xl] overflow-hidden"
+					:style="{
+						width: 'calc(100% - var(--right-bar-width))',
+					}"
+				></div>
+				<Admonition
+					v-if="criticalErrorMessage"
+					type="critical"
+					:header="criticalErrorMessage.header"
+					class="m-6 mb-0"
+				>
+					<div
+						class="markdown-body text-primary"
+						v-html="renderString(criticalErrorMessage.body ?? '')"
+					></div>
+				</Admonition>
+				<Admonition
+					v-if="authUnreachable"
+					type="warning"
+					:header="formatMessage(messages.authUnreachableHeader)"
+					class="m-6 mb-0"
+				>
+					{{ formatMessage(messages.authUnreachableBody) }}
+				</Admonition>
+				<RouterView v-slot="{ Component }">
+					<template v-if="Component">
+						<Suspense @pending="onSuspensePending" @resolve="onSuspenseResolve">
+							<component :is="Component"></component>
+						</Suspense>
+					</template>
+				</RouterView>
+			</div>
 			<div
-				v-overlay-scrollbars="sidebarOverlayScrollbarsOptions"
-				class="app-sidebar-scrollable flex-grow shrink relative"
-				data-overlayscrollbars-initialize
+				class="app-sidebar mt-px shrink-0 flex flex-col border-0 border-l-[1px] border-[--brand-gradient-border] border-solid"
 			>
-				<div id="sidebar-teleport-target" class="sidebar-teleport-content"></div>
-				<div class="sidebar-default-content" :class="{ 'sidebar-enabled': sidebarVisible }">
-					<div class="p-4 border-0 border-b-[1px] border-[--brand-gradient-border] border-solid">
-						<h3 class="text-base text-primary font-medium m-0">Playing as</h3>
-						<suspense>
-							<AccountsCard ref="accounts" @change="refreshActiveMinecraftAccount" />
-						</suspense>
+				<div
+					v-overlay-scrollbars="sidebarOverlayScrollbarsOptions"
+					class="app-sidebar-scrollable flex-grow shrink relative"
+					data-overlayscrollbars-initialize
+				>
+					<div id="sidebar-teleport-target" class="sidebar-teleport-content"></div>
+					<div class="sidebar-default-content" :class="{ 'sidebar-enabled': sidebarVisible }">
+						<div class="p-4 border-0 border-b-[1px] border-[--brand-gradient-border] border-solid">
+							<h3 class="text-base text-primary font-medium m-0">Playing as</h3>
+							<suspense>
+								<AccountsCard ref="accounts" @change="refreshActiveMinecraftAccount" />
+							</suspense>
+						</div>
 					</div>
 				</div>
 			</div>
 		</div>
-	</div>
 	</InstanceIconPickerHost>
 	<I18nDebugPanel />
 	<NotificationPanel :has-sidebar="sidebarVisible" />

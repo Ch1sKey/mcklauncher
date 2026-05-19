@@ -302,10 +302,9 @@ pub async fn edit_icon_bytes(
         )
         .await?;
 
-    let icon_path = profile
-        .icon_path
-        .clone()
-        .ok_or_else(|| crate::ErrorKind::OtherError("failed to cache icon".into()).as_error())?;
+    let icon_path = profile.icon_path.clone().ok_or_else(|| {
+        crate::ErrorKind::OtherError("failed to cache icon".into()).as_error()
+    })?;
 
     profile.upsert(&state.pool).await?;
 
