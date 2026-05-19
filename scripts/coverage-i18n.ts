@@ -554,7 +554,6 @@ function main() {
 
 	// Directories to scan for Vue files
 	const scanDirs = [
-		'apps/frontend/src',
 		'apps/app-frontend/src',
 		'packages/ui/src',
 	]

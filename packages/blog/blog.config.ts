@@ -19,15 +19,16 @@ export const ROOT_FILE = path.join(COMPILED_DIR, 'index.ts')
 export const PUBLIC_SRC = repoPath('packages/blog/public')
 
 /**
- * An array of git-repository-root-relative paths where public assets should be copied to.
+ * Optional copy targets for article public assets (e.g. website static dirs).
+ * Empty when no web frontend is present in the monorepo.
  */
-export const PUBLIC_LOCATIONS = [repoPath('apps/frontend/src/public/news/article')]
+export const PUBLIC_LOCATIONS: string[] = []
 
 /**
- * The git-repository-root-relative path to the frontend RSS feed file.
+ * Feed output paths under packages/blog/public (used by compile tooling).
  */
-export const RSS_PATH = repoPath('apps/frontend/src/public/news/feed/rss.xml')
-export const JSON_PATH = repoPath('apps/frontend/src/public/news/feed/articles.json')
+export const RSS_PATH = repoPath('packages/blog/public/feed/rss.xml')
+export const JSON_PATH = repoPath('packages/blog/public/feed/articles.json')
 
 /**
  * The base URL of the Modrinth site, used for the RSS feed.

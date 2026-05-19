@@ -1,5 +1,5 @@
 # Standards
 
-This folder contains technical standards and documentation we use to develop Modrinth. The majority of this has been migrated from our internal documentation.
+Technical standards for developing the desktop launcher and shared packages in this monorepo.
 
-For contributing guidelines, please refer to [docs.modrinth.com](https://docs.modrinth.com/contributing/getting-started/) — these documents are more for technical reference, not a guide on making pull requests, features, etc.
+The `standards/frontend/` docs describe patterns used in `packages/ui` and `apps/app-frontend` (dependency injection, i18n, modals, etc.). Some examples still refer to the upstream Modrinth website codebase; adapt paths to `apps/app-frontend` when following them here.

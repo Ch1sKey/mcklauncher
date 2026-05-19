@@ -17,7 +17,7 @@ Refer to the standards: @standards/frontend/CROSS_PLATFORM_PAGES.md and @standar
    - Define a DI contract interface in `providers/` capturing all platform-specific operations.
    - Create the layout component that injects the context and handles all UI logic.
    - Extract reusable stateful logic (search, filtering, selection) into `composables/`.
-   - Implement the contract separately in each frontend (`apps/frontend/`, `apps/app-frontend/`).
+   - Implement the contract in `apps/app-frontend/` (and any other consumer frontends in this repo).
 5. **For wrapped pages:**
    - Move the page component into `packages/ui/src/layouts/wrapped/` matching the route structure.
    - Replace any platform-specific imports with shared utilities.
