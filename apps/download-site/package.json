@@ -1,0 +1,6 @@
+{
+	"name": "@modrinth/download-site",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Static download landing page for MCKLauncher (serve with nginx or any static host)"
+}

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en" data-updates-url="https://s3.mcklauncher.com/launcher/updates.json">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta
+			name="description"
+			content="Download MCKLauncher for Windows — a fast Minecraft launcher."
+		/>
+		<meta name="theme-color" content="#16181c" />
+		<title>Download MCKLauncher</title>
+		<link rel="icon" href="logo.svg" type="image/svg+xml" />
+		<style>
+			:root {
+				--brand: #71baff;
+				--brand-strong: #0542e7;
+				--brand-soft: #2d9cc7;
+				--brand-glow: rgba(113, 186, 255, 0.35);
+				--surface-1: #16181c;
+				--surface-2: #1d1f23;
+				--surface-3: #27292e;
+				--surface-4: #34363c;
+				--text: #f0f2f5;
+				--text-muted: #a8adb8;
+				--danger: #ff6984;
+				--radius: 1.25rem;
+				--font: system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, sans-serif;
+			}
+
+			*,
+			*::before,
+			*::after {
+				box-sizing: border-box;
+			}
+
+			html {
+				height: 100%;
+			}
+
+			body {
+				margin: 0;
+				min-height: 100%;
+				font-family: var(--font);
+				color: var(--text);
+				background: var(--surface-1);
+				line-height: 1.5;
+				-webkit-font-smoothing: antialiased;
+			}
+
+			.bg {
+				position: fixed;
+				inset: 0;
+				z-index: -1;
+				background:
+					radial-gradient(ellipse 80% 50% at 50% -10%, var(--brand-glow), transparent 55%),
+					radial-gradient(ellipse 60% 40% at 100% 100%, rgba(5, 66, 231, 0.18), transparent 50%),
+					linear-gradient(180deg, #121418 0%, var(--surface-1) 45%, #0e1014 100%);
+			}
+
+			.wrap {
+				min-height: 100vh;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				padding: 2rem 1.25rem 3rem;
+			}
+
+			.card {
+				width: 100%;
+				max-width: 28rem;
+				padding: 2.25rem 2rem 2rem;
+				background: color-mix(in srgb, var(--surface-2) 88%, transparent);
+				border: 1px solid color-mix(in srgb, var(--brand) 14%, var(--surface-4));
+				border-radius: calc(var(--radius) + 0.25rem);
+				box-shadow:
+					0 24px 48px rgba(0, 0, 0, 0.45),
+					0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+				backdrop-filter: blur(12px);
+				text-align: center;
+			}
+
+			.logo {
+				width: 5.5rem;
+				height: 5.5rem;
+				margin: 0 auto 1.25rem;
+				border-radius: 1.35rem;
+				box-shadow:
+					0 12px 32px rgba(45, 156, 199, 0.35),
+					0 0 0 1px rgba(255, 255, 255, 0.08);
+			}
+
+			h1 {
+				margin: 0 0 0.35rem;
+				font-size: 1.75rem;
+				font-weight: 700;
+				letter-spacing: -0.03em;
+			}
+
+			.tagline {
+				margin: 0 0 1.5rem;
+				font-size: 0.95rem;
+				color: var(--text-muted);
+			}
+
+			.version-pill {
+				display: inline-block;
+				margin-bottom: 1.5rem;
+				padding: 0.35rem 0.85rem;
+				font-size: 0.8rem;
+				font-weight: 600;
+				letter-spacing: 0.02em;
+				color: var(--brand);
+				background: color-mix(in srgb, var(--brand) 12%, transparent);
+				border: 1px solid color-mix(in srgb, var(--brand) 28%, transparent);
+				border-radius: 999px;
+			}
+
+			.version-pill.is-loading {
+				color: var(--text-muted);
+				border-color: var(--surface-4);
+				background: var(--surface-3);
+			}
+
+			.version-pill.is-error {
+				color: var(--danger);
+				border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+				background: color-mix(in srgb, var(--danger) 10%, transparent);
+			}
+
+			.download-btn {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 0.55rem;
+				width: 100%;
+				max-width: 18rem;
+				padding: 0.95rem 1.5rem;
+				font-size: 1rem;
+				font-weight: 600;
+				font-family: inherit;
+				color: #fff;
+				text-decoration: none;
+				background: linear-gradient(180deg, var(--brand) 0%, var(--brand-strong) 100%);
+				border: none;
+				border-radius: 0.85rem;
+				box-shadow:
+					0 4px 14px rgba(5, 66, 231, 0.45),
+					0 1px 0 rgba(255, 255, 255, 0.15) inset;
+				cursor: pointer;
+				transition:
+					transform 0.15s ease,
+					box-shadow 0.15s ease,
+					opacity 0.15s ease;
+			}
+
+			.download-btn:hover:not([aria-disabled='true']) {
+				transform: translateY(-2px);
+				box-shadow:
+					0 8px 24px rgba(5, 66, 231, 0.5),
+					0 1px 0 rgba(255, 255, 255, 0.2) inset;
+			}
+
+			.download-btn:active:not([aria-disabled='true']) {
+				transform: translateY(0);
+			}
+
+			.download-btn[aria-disabled='true'] {
+				opacity: 0.45;
+				cursor: not-allowed;
+				pointer-events: none;
+			}
+
+			.download-btn svg {
+				width: 1.25rem;
+				height: 1.25rem;
+				flex-shrink: 0;
+			}
+
+			.notes {
+				margin: 1.25rem 0 0;
+				font-size: 0.85rem;
+				color: var(--text-muted);
+				min-height: 1.25rem;
+			}
+
+			.hint {
+				margin-top: 1.75rem;
+				font-size: 0.75rem;
+				color: color-mix(in srgb, var(--text-muted) 85%, transparent);
+			}
+
+			footer {
+				margin-top: 2.5rem;
+				font-size: 0.8rem;
+				color: var(--text-muted);
+			}
+
+			@keyframes pulse {
+				0%,
+				100% {
+					opacity: 0.55;
+				}
+				50% {
+					opacity: 1;
+				}
+			}
+
+			.loading .download-btn {
+				animation: pulse 1.4s ease-in-out infinite;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="bg" aria-hidden="true"></div>
+		<div class="wrap">
+			<main class="card" id="card">
+				<img class="logo" src="logo.svg" width="88" height="88" alt="" />
+				<h1>MCKLauncher</h1>
+				<p class="tagline">Your Minecraft launcher for Windows</p>
+
+				<p class="version-pill is-loading" id="version">Checking for updates…</p>
+
+				<a class="download-btn" id="download" href="#" aria-disabled="true" download>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						aria-hidden="true"
+					>
+						<path d="M12 3v12m0 0l4-4m-4 4L8 11" stroke-linecap="round" stroke-linejoin="round" />
+						<path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" />
+					</svg>
+					<span id="download-label">Download for Windows</span>
+				</a>
+
+				<p class="notes" id="notes" hidden></p>
+				<p class="hint">64-bit Windows · Installer (.exe)</p>
+			</main>
+
+			<footer>© <span id="year"></span> MCKLauncher</footer>
+		</div>
+
+		<script>
+			;(function () {
+				const WINDOWS_KEY = 'windows-x86_64'
+				const updatesUrl =
+					document.documentElement.getAttribute('data-updates-url') || '/launcher/updates.json'
+
+				const versionEl = document.getElementById('version')
+				const downloadEl = document.getElementById('download')
+				const downloadLabelEl = document.getElementById('download-label')
+				const notesEl = document.getElementById('notes')
+				const cardEl = document.getElementById('card')
+
+				document.getElementById('year').textContent = String(new Date().getFullYear())
+
+				function setLoading() {
+					cardEl.classList.add('loading')
+					versionEl.textContent = 'Checking for updates…'
+					versionEl.className = 'version-pill is-loading'
+					downloadEl.setAttribute('aria-disabled', 'true')
+					downloadEl.removeAttribute('href')
+					notesEl.hidden = true
+				}
+
+				function setError(message) {
+					cardEl.classList.remove('loading')
+					versionEl.textContent = 'Update check failed'
+					versionEl.className = 'version-pill is-error'
+					downloadEl.setAttribute('aria-disabled', 'true')
+					downloadEl.removeAttribute('href')
+					downloadLabelEl.textContent = 'Download unavailable'
+					notesEl.textContent = message
+					notesEl.hidden = false
+				}
+
+				function pickWindowsInstaller(platform) {
+					if (!platform) return null
+					const installUrls = platform.install_urls
+					if (Array.isArray(installUrls) && installUrls.length > 0) {
+						const exe = installUrls.find((u) => /\.exe(\?|$)/i.test(u))
+						return exe || installUrls[0]
+					}
+					if (platform.url && /\.exe(\?|$)/i.test(platform.url)) return platform.url
+					return null
+				}
+
+				function setReady(manifest, installerUrl) {
+					cardEl.classList.remove('loading')
+					const version = manifest.version || 'unknown'
+					versionEl.textContent = 'Version ' + version
+					versionEl.className = 'version-pill'
+
+					downloadEl.href = installerUrl
+					downloadEl.setAttribute('aria-disabled', 'false')
+					downloadLabelEl.textContent = 'Download for Windows'
+
+					if (manifest.notes) {
+						notesEl.textContent = manifest.notes
+						notesEl.hidden = false
+					} else {
+						notesEl.hidden = true
+					}
+				}
+
+				async function load() {
+					setLoading()
+					try {
+						const response = await fetch(updatesUrl, { cache: 'no-store' })
+						if (!response.ok) {
+							throw new Error('Could not load updates (' + response.status + ')')
+						}
+						const manifest = await response.json()
+						const platform = manifest.platforms?.[WINDOWS_KEY]
+						const installerUrl = pickWindowsInstaller(platform)
+						if (!installerUrl) {
+							throw new Error('No Windows installer found in updates.json')
+						}
+						setReady(manifest, installerUrl)
+					} catch (err) {
+						console.error(err)
+						setError(err instanceof Error ? err.message : 'Something went wrong. Try again later.')
+					}
+				}
+
+				load()
+			})()
+		</script>
+	</body>
+</html>
