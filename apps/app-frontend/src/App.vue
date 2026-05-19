@@ -54,7 +54,7 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import { type } from '@tauri-apps/plugin-os'
 import { saveWindowState, StateFlags } from '@tauri-apps/plugin-window-state'
 import { $fetch } from 'ofetch'
-import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 
 import AccountsCard from '@/components/ui/AccountsCard.vue'
@@ -85,7 +85,7 @@ import { get_user, get_version } from '@/helpers/cache.js'
 import { command_listener, warning_listener } from '@/helpers/events.js'
 import { cancelLogin, get as getCreds, login, logout } from '@/helpers/mr_auth.ts'
 import { create_profile_and_install_from_file } from '@/helpers/pack'
-import { getLastLaunchedInstanceWorldsPath, list } from '@/helpers/profile.js'
+import { list, resolveLastLaunchedInstanceWorldsPath } from '@/helpers/profile.js'
 import { mergeUrlQuery, parseModrinthLink } from '@/helpers/project-links.ts'
 import { get as getSettings, set as setSettings } from '@/helpers/settings.ts'
 import { get_opening_command, initialize_state } from '@/helpers/state'
@@ -106,6 +106,7 @@ import {
 } from '@/providers/download-progress.ts'
 import { createServerInstall, provideServerInstall } from '@/providers/server-install'
 import { setupProviders } from '@/providers/setup'
+import { loadTagsData, provideTagsContext } from '@/providers/setup/tags'
 import { setupAuthProvider } from '@/providers/setup/auth'
 import { setupLoadingStateProvider } from '@/providers/setup/loading-state'
 import { useError } from '@/store/error.js'
@@ -120,7 +121,10 @@ const themeStore = useTheming()
 const router = useRouter()
 const route = useRoute()
 
-const { offlineDevAccountActive, refreshActiveMinecraftAccount } = useOfflineDevAccountSkinsGuard()
+const stateInitialized = ref(false)
+
+const { offlineDevAccountActive, refreshActiveMinecraftAccount } =
+	useOfflineDevAccountSkinsGuard(stateInitialized)
 const intercomBubblePositioning = useIntercomPositioning({ route, themeStore })
 const {
 	sidebarToggled,
@@ -198,6 +202,8 @@ const {
 	handleModpackDuplicateGoToInstance,
 } = setupProviders(notificationManager, popupNotificationManager)
 
+const appTags = provideTagsContext()
+
 const news = ref([])
 const availableSurvey = ref(false)
 
@@ -213,8 +219,6 @@ const nativeDecorations = ref(false)
 
 const os = ref('')
 const isDevEnvironment = ref(false)
-
-const stateInitialized = ref(false)
 
 const criticalErrorMessage = ref()
 
@@ -294,7 +298,20 @@ const messages = defineMessages({
 	},
 })
 
+async function preloadSkinPreviews() {
+	await new Promise((resolve) => setTimeout(resolve, 0))
+	try {
+		const skins = (await get_available_skins()) ?? []
+		const capes = (await get_available_capes()) ?? []
+		generateSkinPreviews(skins, capes)
+	} catch (error) {
+		console.warn('Failed to generate skin previews in app setup.', error)
+	}
+}
+
 async function setupApp() {
+	loadTagsData(notificationManager, appTags)
+
 	const {
 		native_decorations,
 		theme,
@@ -326,10 +343,14 @@ async function setupApp() {
 	themeStore.collapsedNavigation = collapsed_navigation
 	themeStore.advancedRendering = advanced_rendering
 	themeStore.toggleSidebar = toggle_sidebar
+	sidebarToggled.value = !toggle_sidebar
 	themeStore.devMode = developer_mode
 	console.log('Developer mode', developer_mode)
 	themeStore.featureFlags = feature_flags
 	stateInitialized.value = true
+
+	await nextTick()
+	await accounts.value?.refreshValues?.()
 
 	isMaximized.value = await getCurrentWindow().isMaximized()
 
@@ -396,24 +417,20 @@ async function setupApp() {
 				return
 			}
 
-			const worldsPath = getLastLaunchedInstanceWorldsPath()
+			const worldsPath = await resolveLastLaunchedInstanceWorldsPath()
 			if (worldsPath) {
 				await router.replace(worldsPath)
 			} else if (default_page === 'Library' || default_page === 'library') {
 				await router.push('/library')
+			} else {
+				await router.push('/')
 			}
 		})
 		.catch((err) => console.warn('Startup navigation failed', err))
 
 	fetchCredentials()
 
-	try {
-		const skins = (await get_available_skins()) ?? []
-		const capes = (await get_available_capes()) ?? []
-		generateSkinPreviews(skins, capes)
-	} catch (error) {
-		console.warn('Failed to generate skin previews in app setup.', error)
-	}
+	void preloadSkinPreviews()
 
 	if (pending_update_toast_for_version !== null) {
 		const settings = await getSettings()

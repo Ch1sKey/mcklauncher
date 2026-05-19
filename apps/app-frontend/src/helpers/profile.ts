@@ -319,12 +319,34 @@ export async function finish_install(instance: GameInstance): Promise<void> {
 	}
 }
 
-export function getLastLaunchedInstanceWorldsPath(): string | null {
+export function clearLastLaunchedInstance() {
 	try {
-		const path = localStorage.getItem(LAST_LAUNCHED_INSTANCE_PATH_KEY)
-		if (!path) return null
-		return `/instance/${encodeURIComponent(path)}/worlds`
+		localStorage.removeItem(LAST_LAUNCHED_INSTANCE_PATH_KEY)
+	} catch {
+		// Private mode / storage unavailable — ignore
+	}
+}
+
+export function getLastLaunchedInstancePath(): string | null {
+	try {
+		return localStorage.getItem(LAST_LAUNCHED_INSTANCE_PATH_KEY)
 	} catch {
 		return null
 	}
+}
+
+/** Returns worlds tab route for the last launched instance, or null if none / instance no longer exists. */
+export async function resolveLastLaunchedInstanceWorldsPath(): Promise<string | null> {
+	const path = getLastLaunchedInstancePath()
+	if (!path) {
+		return null
+	}
+
+	const instance = await get(path).catch(() => null)
+	if (!instance) {
+		clearLastLaunchedInstance()
+		return null
+	}
+
+	return `/instance/${encodeURIComponent(path)}/worlds`
 }

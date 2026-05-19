@@ -99,10 +99,12 @@ pub async fn set_default_user(user: uuid::Uuid) -> Result<()> {
     Ok(minecraft_auth::set_default_user(user).await?)
 }
 
-/// Get a copy of the list of user credentials. Offline dev accounts are excluded unless
-/// `include_offline_dev` is true.
+/// Get a copy of the list of user credentials for the UI. Inactive offline dev accounts
+/// are excluded unless `include_offline_dev` is true; the active account is always included.
 #[tauri::command]
-pub async fn get_users(include_offline_dev: Option<bool>) -> Result<Vec<Credentials>> {
+pub async fn get_users(
+    include_offline_dev: Option<bool>,
+) -> Result<Vec<UiCredential>> {
     Ok(minecraft_auth::users(include_offline_dev.unwrap_or(false)).await?)
 }
 

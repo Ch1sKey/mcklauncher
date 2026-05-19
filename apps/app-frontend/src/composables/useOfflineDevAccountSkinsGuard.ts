@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, watch, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import {
@@ -11,7 +11,7 @@ import {
  * Tracks whether the active Minecraft account is an offline dev profile and
  * blocks the Skins route (hidden nav + redirect to home).
  */
-export function useOfflineDevAccountSkinsGuard() {
+export function useOfflineDevAccountSkinsGuard(stateReady: Ref<boolean>) {
 	const router = useRouter()
 	const route = useRoute()
 
@@ -32,9 +32,15 @@ export function useOfflineDevAccountSkinsGuard() {
 		}
 	})
 
-	onMounted(() => {
-		void refreshActiveMinecraftAccount()
-	})
+	watch(
+		stateReady,
+		(ready) => {
+			if (ready) {
+				void refreshActiveMinecraftAccount()
+			}
+		},
+		{ immediate: true },
+	)
 
 	onUnmounted(() => {
 		removeSkinsRouteGuard()

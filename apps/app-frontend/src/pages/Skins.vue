@@ -212,8 +212,10 @@ async function loadCurrentUser() {
 		const defaultId = await get_default_user()
 		currentUserId.value = defaultId
 
-		const allAccounts = await users()
-		currentUser.value = allAccounts.find((acc) => acc.profile.id === defaultId)
+		const allAccounts = await users({ includeOfflineDev: true })
+		currentUser.value = allAccounts.find(
+			(acc) => String(acc.profile.id).toLowerCase() === String(defaultId).toLowerCase(),
+		)
 	} catch (e) {
 		handleError(e as Error)
 		currentUser.value = undefined

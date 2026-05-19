@@ -24,7 +24,7 @@ pub mod data {
         MemorySettings, ModLoader, ModrinthCredentials, Organization,
         OwnerType, ProcessMetadata, ProfileFile, Project, ProjectType,
         ProjectV3, SearchResult, SearchResults, SearchResultsV3, Settings,
-        TeamMember, Theme, User, UserFriend, Version, WindowSize,
+        TeamMember, Theme, UiCredential, User, UserFriend, Version, WindowSize,
     };
     pub use ariadne::users::UserStatus;
 }

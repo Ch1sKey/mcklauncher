@@ -85,8 +85,15 @@ export async function getActiveMinecraftAccount() {
 	const defaultId = await get_default_user()
 	if (!defaultId) return null
 
+	const normalizedDefaultId = defaultId == null ? null : String(defaultId).toLowerCase()
 	const allUsers = await users({ includeOfflineDev: true })
-	return allUsers.find((user) => user.profile?.id === defaultId) ?? null
+	return (
+		allUsers.find(
+			(user) =>
+				user.profile?.id != null &&
+				String(user.profile.id).toLowerCase() === normalizedDefaultId,
+		) ?? null
+	)
 }
 
 export async function isActiveMinecraftAccountOffline() {

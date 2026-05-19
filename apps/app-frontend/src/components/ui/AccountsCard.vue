@@ -48,7 +48,7 @@
 						@click="setAccount(account)"
 					>
 						<RadioButtonCheckedIcon
-							v-if="selectedAccount && selectedAccount.profile.id === account.profile.id"
+							v-if="selectedAccount && accountMatchesId(account, selectedAccount.profile.id)"
 							class="w-5 h-5 text-brand shrink-0"
 						/>
 						<RadioButtonIcon v-else class="w-5 h-5 text-secondary shrink-0" />
@@ -56,7 +56,7 @@
 						<p
 							class="m-0 truncate min-w-0"
 							:class="
-								selectedAccount && selectedAccount.profile.id === account.profile.id
+								selectedAccount && accountMatchesId(account, selectedAccount.profile.id)
 									? 'text-contrast font-semibold'
 									: 'text-primary'
 							"
@@ -111,7 +111,7 @@ import {
 	useVIntl,
 } from '@modrinth/ui'
 import type { Ref } from 'vue'
-import { computed, onUnmounted, ref, useTemplateRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
 
 import AddAccountTypeModal from '@/components/ui/modal/AddAccountTypeModal.vue'
 import AddOfflineAccountModal from '@/components/ui/modal/AddOfflineAccountModal.vue'
@@ -158,23 +158,53 @@ const equippedSkin = ref<Skin | null>(null)
 const equippedSkinAccountId = ref<string | null>(null)
 const headUrlCache = ref(new Map<string, string>())
 
-async function refreshValues() {
+function normalizeAccountId(id: string | undefined | null): string | undefined {
+	if (id == null) {
+		return undefined
+	}
+	return String(id).toLowerCase()
+}
+
+function accountMatchesId(account: MinecraftCredential, id: string | undefined): boolean {
+	return normalizeAccountId(account.profile?.id) === normalizeAccountId(id)
+}
+
+async function loadAccountList() {
 	defaultUser.value = await get_default_user().catch(handleError)
-	const userList = await users({ includeOfflineDev: offlineDevModEnabled.value }).catch(
+	const defaultId = normalizeAccountId(defaultUser.value)
+
+	let userList = await users({ includeOfflineDev: offlineDevModEnabled.value }).catch(
 		handleError,
 	)
+
+	if (
+		defaultId &&
+		Array.isArray(userList) &&
+		!(userList as MinecraftCredential[]).some((account) =>
+			normalizeAccountId(account.profile?.id) === defaultId,
+		)
+	) {
+		userList = await users({ includeOfflineDev: true }).catch(handleError)
+	}
+
 	accounts.value = Array.isArray(userList)
 		? ([...userList] as unknown as MinecraftCredential[])
 		: []
 	accounts.value.sort((a, b) => {
-		if (a.profile?.name === b.profile?.name) {
-			return a.profile.id.localeCompare(b.profile.id)
+		const nameA = a.profile?.name ?? ''
+		const nameB = b.profile?.name ?? ''
+		if (nameA === nameB) {
+			return (a.profile?.id ?? '').localeCompare(b.profile?.id ?? '')
 		}
-		return a.profile.name.localeCompare(b.profile.name)
+		return nameA.localeCompare(nameB)
 	})
+}
 
+async function loadEquippedSkinForActiveAccount() {
 	const activeAccountId = defaultUser.value
-	const activeAccount = accounts.value.find((account) => account.profile.id === activeAccountId)
+	const activeAccount = accounts.value.find((account) =>
+		accountMatchesId(account, activeAccountId),
+	)
 
 	equippedSkin.value = null
 	equippedSkinAccountId.value = null
@@ -185,7 +215,7 @@ async function refreshValues() {
 
 	try {
 		const skins = await get_available_skins()
-		if (defaultUser.value !== activeAccountId) {
+		if (!accountMatchesId(activeAccount, defaultUser.value)) {
 			return
 		}
 
@@ -202,11 +232,35 @@ async function refreshValues() {
 			}
 		}
 	} catch {
-		if (defaultUser.value === activeAccountId) {
+		if (accountMatchesId(activeAccount, defaultUser.value)) {
 			equippedSkin.value = null
 			equippedSkinAccountId.value = null
 		}
 	}
+}
+
+async function refreshValues() {
+	await loadAccountList()
+	void loadEquippedSkinForActiveAccount()
+}
+
+async function loadAccountsWithRetry() {
+	for (let attempt = 0; attempt < 8; attempt++) {
+		await loadAccountList()
+		if (accounts.value.length > 0) {
+			void loadEquippedSkinForActiveAccount()
+			return
+		}
+
+		const defaultId = await get_default_user().catch(() => undefined)
+		if (!defaultId) {
+			return
+		}
+
+		await new Promise((resolve) => setTimeout(resolve, 75 * (attempt + 1)))
+	}
+
+	void loadEquippedSkinForActiveAccount()
 }
 
 function setLoginDisabled(value: boolean) {
@@ -219,10 +273,12 @@ defineExpose({
 	loginDisabled,
 })
 
-await refreshValues()
+onMounted(() => {
+	void loadAccountsWithRetry()
+})
 
 const selectedAccount = computed(() =>
-	accounts.value.find((account) => account.profile.id === defaultUser.value),
+	accounts.value.find((account) => accountMatchesId(account, defaultUser.value)),
 )
 
 const avatarUrl = computed(() => {

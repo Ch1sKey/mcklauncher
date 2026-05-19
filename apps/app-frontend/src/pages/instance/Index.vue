@@ -313,7 +313,7 @@ import { trackEvent } from '@/helpers/analytics'
 import { get_project_v3 } from '@/helpers/cache.js'
 import { process_listener, profile_listener } from '@/helpers/events'
 import { get_by_profile_path } from '@/helpers/process'
-import { finish_install, get, get_full_path, kill, run } from '@/helpers/profile'
+import { clearLastLaunchedInstance, finish_install, get, get_full_path, kill, run } from '@/helpers/profile'
 import type { GameInstance } from '@/helpers/types'
 import { showProfileInFolder } from '@/helpers/utils.js'
 import { get_server_status, refreshWorlds } from '@/helpers/worlds'
@@ -368,7 +368,16 @@ async function fetchInstance() {
 	playersOnline.value = undefined
 	loadingServerPing.value = false
 
-	instance.value = await get(route.params.id as string).catch(handleError)
+	const loaded = await get(route.params.id as string).catch(() => null)
+
+	if (!loaded) {
+		instance.value = undefined
+		clearLastLaunchedInstance()
+		await router.replace('/library')
+		return
+	}
+
+	instance.value = loaded
 
 	if (!offline.value && instance.value?.linked_data && instance.value.linked_data.project_id) {
 		try {

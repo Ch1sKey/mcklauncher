@@ -198,6 +198,29 @@ pub struct Credentials {
     pub active: bool,
 }
 
+/// Account row for the account picker. Uses stored profile data only so listing
+/// accounts does not block on Mojang profile fetches during serialization.
+#[derive(Serialize, Clone)]
+pub struct UiCredential {
+    pub profile: MinecraftProfile,
+    pub access_token: String,
+    pub refresh_token: String,
+    pub expires: DateTime<Utc>,
+    pub active: bool,
+}
+
+impl From<Credentials> for UiCredential {
+    fn from(credentials: Credentials) -> Self {
+        Self {
+            profile: credentials.offline_profile,
+            access_token: credentials.access_token,
+            refresh_token: credentials.refresh_token,
+            expires: credentials.expires,
+            active: credentials.active,
+        }
+    }
+}
+
 /// An entry in the player profile cache, keyed by player UUID.
 pub(super) enum ProfileCacheEntry {
     /// A cached profile that is valid, even though it may be stale.
@@ -488,9 +511,8 @@ impl Credentials {
         }
     }
 
-    /// Fetches the currently selected credentials from the database, attempting
-    /// to refresh them if they are expired.
-    pub async fn get_active(
+    /// Fetches the active account row from the database without refreshing tokens.
+    pub async fn get_active_from_db(
         exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
     ) -> crate::Result<Option<Self>> {
         let res = sqlx::query!(
@@ -504,29 +526,36 @@ impl Credentials {
         .fetch_optional(exec)
         .await?;
 
-        Ok(match res {
-            Some(x) => {
-                let mut credentials = Self {
-                    offline_profile: MinecraftProfile {
-                        id: Uuid::parse_str(&x.uuid).unwrap_or_default(),
-                        name: x.username,
-                        ..MinecraftProfile::default()
-                    },
-                    access_token: x.access_token,
-                    refresh_token: x.refresh_token,
-                    expires: Utc
-                        .timestamp_opt(x.expires, 0)
-                        .single()
-                        .unwrap_or_else(Utc::now),
-                    active: x.active == 1,
-                };
-                if !credentials.is_offline_dev_account() {
-                    credentials.refresh(exec).await.ok();
-                }
-                Some(credentials)
-            }
-            None => None,
-        })
+        Ok(res.map(|x| Self {
+            offline_profile: MinecraftProfile {
+                id: Uuid::parse_str(&x.uuid).unwrap_or_default(),
+                name: x.username,
+                ..MinecraftProfile::default()
+            },
+            access_token: x.access_token,
+            refresh_token: x.refresh_token,
+            expires: Utc
+                .timestamp_opt(x.expires, 0)
+                .single()
+                .unwrap_or_else(Utc::now),
+            active: x.active == 1,
+        }))
+    }
+
+    /// Fetches the currently selected credentials from the database, attempting
+    /// to refresh them if they are expired.
+    pub async fn get_active(
+        exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
+    ) -> crate::Result<Option<Self>> {
+        let Some(mut credentials) = Self::get_active_from_db(exec).await? else {
+            return Ok(None);
+        };
+
+        if !credentials.is_offline_dev_account() {
+            credentials.refresh(exec).await.ok();
+        }
+
+        Ok(Some(credentials))
     }
 
     /// Loads accounts for the account picker without refreshing every stored user.
@@ -547,7 +576,7 @@ impl Credentials {
         let mut users = Vec::with_capacity(res.len());
         for x in res {
             let uuid = Uuid::parse_str(&x.uuid).unwrap_or_default();
-            let mut credentials = Self {
+            let credentials = Self {
                 offline_profile: MinecraftProfile {
                     id: uuid,
                     name: x.username,
@@ -562,12 +591,11 @@ impl Credentials {
                 active: x.active == 1,
             };
 
-            if credentials.is_offline_dev_account() && !include_offline_dev {
+            if credentials.is_offline_dev_account()
+                && !include_offline_dev
+                && !credentials.active
+            {
                 continue;
-            }
-
-            if credentials.active && !credentials.is_offline_dev_account() {
-                credentials.refresh(exec).await.ok();
             }
 
             users.push(credentials);

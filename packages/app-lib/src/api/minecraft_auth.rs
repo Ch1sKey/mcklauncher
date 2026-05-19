@@ -3,7 +3,9 @@
 use reqwest::StatusCode;
 
 use crate::State;
-use crate::state::{Credentials, FeatureFlag, MinecraftLoginFlow, Settings};
+use crate::state::{
+    Credentials, FeatureFlag, MinecraftLoginFlow, Settings, UiCredential,
+};
 use crate::util::fetch::INSECURE_REQWEST_CLIENT;
 
 #[tracing::instrument]
@@ -39,7 +41,7 @@ pub async fn finish_login(
 #[tracing::instrument]
 pub async fn get_default_user() -> crate::Result<Option<uuid::Uuid>> {
     let state = State::get().await?;
-    let user = Credentials::get_active(&state.pool).await?;
+    let user = Credentials::get_active_from_db(&state.pool).await?;
     Ok(user.map(|user| user.offline_profile.id))
 }
 
@@ -81,12 +83,16 @@ pub async fn remove_user(uuid: uuid::Uuid) -> crate::Result<()> {
     Ok(())
 }
 
-/// Listed user credentials for the UI. Offline dev accounts are omitted unless
-/// `include_offline_dev` is true. Only the active account is refreshed.
+/// Listed user credentials for the UI. Inactive offline dev accounts are omitted
+/// unless `include_offline_dev` is true; the active account is always included.
 #[tracing::instrument]
-pub async fn users(include_offline_dev: bool) -> crate::Result<Vec<Credentials>> {
+pub async fn users(include_offline_dev: bool) -> crate::Result<Vec<UiCredential>> {
     let state = State::get().await?;
-    Ok(Credentials::list_for_ui(&state.pool, include_offline_dev).await?)
+    Ok(Credentials::list_for_ui(&state.pool, include_offline_dev)
+        .await?
+        .into_iter()
+        .map(UiCredential::from)
+        .collect())
 }
 
 #[tracing::instrument]
