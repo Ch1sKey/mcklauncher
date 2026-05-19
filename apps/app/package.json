@@ -3,6 +3,7 @@
 	"scripts": {
 		"tauri": "tauri",
 		"icons:generate": "node scripts/generate-icons.mjs",
+		"release:windows": "node scripts/publish-windows-release.mjs",
 		"build": "tauri build",
 		"dev": "tauri dev",
 		"test": "cargo nextest run --all-targets --no-fail-fast",
@@ -12,6 +13,7 @@
 		"fix:ancillary": "prettier --write ."
 	},
 	"devDependencies": {
+		"@aws-sdk/client-s3": "^3.787.0",
 		"@tauri-apps/cli": "2.5.0",
 		"sharp": "^0.33.5"
 	},

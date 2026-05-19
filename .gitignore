@@ -59,6 +59,7 @@ apps/frontend/src/generated
 target
 generated
 .env
+apps/app/pipeline-envs.json
 
 # app testing dir
 app-playground-data/*

@@ -1,0 +1,78 @@
+{
+	"VERSION": "0.1.0",
+	"RELEASE_BASE_URL": "https://s3.yourdomain.com",
+	"TAURI_SIGNING_PRIVATE_KEY": "/path/to/.tauri/mcklauncher.key",
+	"TAURI_SIGNING_PRIVATE_KEY_PASSWORD": "",
+	"AWS_ACCESS_KEY_ID": "REPLACE_ME",
+	"AWS_SECRET_ACCESS_KEY": "REPLACE_ME",
+	"AWS_BUCKET": "your-bucket-name",
+	"AWS_REGION": "auto",
+	"AWS_ENDPOINT_URL": "https://account-id.r2.cloudflarestorage.com",
+	"PRODUCT_NAME": "MCKLauncher",
+	"TAURI_RELEASE_CONFIG": "tauri-release.mcklauncher.conf.json",
+	"_documentation": {
+		"VERSION": {
+			"required": true,
+			"phases": ["versioning", "build", "upload", "updates.json"],
+			"description": "Release semver without a leading v (e.g. 0.1.0). Written into Cargo/package.json before build."
+		},
+		"RELEASE_BASE_URL": {
+			"required": true,
+			"phases": ["upload", "updates.json"],
+			"description": "Public HTTPS base URL of your bucket or CDN. No trailing slash. Must match plugins.updater.endpoints in tauri-release.mcklauncher.conf.json."
+		},
+		"TAURI_SIGNING_PRIVATE_KEY": {
+			"required": "build (--no-build skips)",
+			"phases": ["build"],
+			"description": "Path or contents of the minisign private key from `tauri signer generate`. Required to produce .nsis.zip.sig updater artifacts."
+		},
+		"TAURI_SIGNING_PRIVATE_KEY_PASSWORD": {
+			"required": false,
+			"phases": ["build"],
+			"description": "Password for the private key, if you set one when generating keys. Leave empty string otherwise."
+		},
+		"AWS_ACCESS_KEY_ID": {
+			"required": "upload (--no-upload skips)",
+			"phases": ["upload"],
+			"description": "S3-compatible access key with permission to PutObject on the bucket."
+		},
+		"AWS_SECRET_ACCESS_KEY": {
+			"required": "upload (--no-upload skips)",
+			"phases": ["upload"],
+			"description": "Secret for the access key above."
+		},
+		"AWS_BUCKET": {
+			"required": "upload (--no-upload skips)",
+			"phases": ["upload"],
+			"description": "Bucket name only (not a URL)."
+		},
+		"AWS_REGION": {
+			"required": "upload (--no-upload skips)",
+			"phases": ["upload"],
+			"description": "Region for AWS S3. For Cloudflare R2, use auto."
+		},
+		"AWS_ENDPOINT_URL": {
+			"required": false,
+			"phases": ["upload"],
+			"description": "Custom S3 endpoint for R2, MinIO, etc. Omit or leave empty for AWS S3."
+		},
+		"AWS_S3_FORCE_PATH_STYLE": {
+			"required": false,
+			"phases": ["upload"],
+			"description": "Set to true for some MinIO setups. Leave empty for AWS S3 and Cloudflare R2."
+		},
+		"PRODUCT_NAME": {
+			"required": false,
+			"phases": ["build", "upload"],
+			"description": "Must match tauri.conf.json productName. Default: MCKLauncher. Controls installer/update file names."
+		},
+		"TAURI_RELEASE_CONFIG": {
+			"required": false,
+			"phases": ["build"],
+			"description": "Tauri config merge file with updater pubkey and endpoints. Default: tauri-release.mcklauncher.conf.json."
+		},
+		"_note_app_env": {
+			"description": "API URLs (MODRINTH_*) are NOT in this file. Copy packages/app-lib/.env.prod to packages/app-lib/.env before releasing — those values are baked into the app at build time."
+		}
+	}
+}

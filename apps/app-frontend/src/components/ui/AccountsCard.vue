@@ -25,7 +25,7 @@
 					:src="
 						selectedAccount
 							? avatarUrl
-							: 'https://launcher-files.modrinth.com/assets/steve_head.png'
+							: 'https://s3.mcklauncher.com/launcher/assets/steve_head.png'
 					"
 				/>
 				<div class="flex flex-col items-start w-full min-w-0">
@@ -173,15 +173,13 @@ async function loadAccountList() {
 	defaultUser.value = await get_default_user().catch(handleError)
 	const defaultId = normalizeAccountId(defaultUser.value)
 
-	let userList = await users({ includeOfflineDev: offlineDevModEnabled.value }).catch(
-		handleError,
-	)
+	let userList = await users({ includeOfflineDev: offlineDevModEnabled.value }).catch(handleError)
 
 	if (
 		defaultId &&
 		Array.isArray(userList) &&
-		!(userList as MinecraftCredential[]).some((account) =>
-			normalizeAccountId(account.profile?.id) === defaultId,
+		!(userList as MinecraftCredential[]).some(
+			(account) => normalizeAccountId(account.profile?.id) === defaultId,
 		)
 	) {
 		userList = await users({ includeOfflineDev: true }).catch(handleError)
@@ -202,9 +200,7 @@ async function loadAccountList() {
 
 async function loadEquippedSkinForActiveAccount() {
 	const activeAccountId = defaultUser.value
-	const activeAccount = accounts.value.find((account) =>
-		accountMatchesId(account, activeAccountId),
-	)
+	const activeAccount = accounts.value.find((account) => accountMatchesId(account, activeAccountId))
 
 	equippedSkin.value = null
 	equippedSkinAccountId.value = null

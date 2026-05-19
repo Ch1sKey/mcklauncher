@@ -25,6 +25,7 @@ import {
 } from '@modrinth/assets'
 import {
 	Admonition,
+	Badge,
 	ButtonStyled,
 	commonMessages,
 	ContentInstallModal,
@@ -106,9 +107,9 @@ import {
 } from '@/providers/download-progress.ts'
 import { createServerInstall, provideServerInstall } from '@/providers/server-install'
 import { setupProviders } from '@/providers/setup'
-import { loadTagsData, provideTagsContext } from '@/providers/setup/tags'
 import { setupAuthProvider } from '@/providers/setup/auth'
 import { setupLoadingStateProvider } from '@/providers/setup/loading-state'
+import { loadTagsData, provideTagsContext } from '@/providers/setup/tags'
 import { useError } from '@/store/error.js'
 import { useTheming } from '@/store/state'
 
@@ -953,7 +954,7 @@ async function checkUpdates() {
 async function checkLinuxUpdates() {
 	try {
 		const [response, currentVersion] = await Promise.all([
-			fetch('https://launcher-files.modrinth.com/updates.json'),
+			fetch('https://s3.mcklauncher.com/launcher/updates.json'),
 			getVersion(),
 		])
 		const updates = await response.json()
@@ -1329,6 +1330,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			<div data-tauri-drag-region class="flex min-w-0 flex-1 overflow-hidden p-3">
 				<McklauncherIcon class="h-full w-auto shrink-0 pointer-events-none" />
 				<h2 class="text-lg font-extrabold ml-2">MCKLauncher</h2>
+				<Badge color="red" type="alpha" class="ml-2 shrink-0 self-center pointer-events-none" />
 				<div data-tauri-drag-region class="flex shrink-0 items-center gap-1 ml-3">
 					<button
 						class="cursor-pointer p-0 m-0 text-contrast border-none outline-none bg-button-bg rounded-full flex items-center justify-center w-6 h-6 hover:brightness-75 transition-all"

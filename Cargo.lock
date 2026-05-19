@@ -10484,7 +10484,7 @@ dependencies = [
 
 [[package]]
 name = "theseus"
-version = "1.0.0-local"
+version = "0.1.2"
 dependencies = [
  "ariadne",
  "async-compression",
@@ -10561,7 +10561,7 @@ dependencies = [
 
 [[package]]
 name = "theseus_gui"
-version = "1.0.0-local"
+version = "0.1.2"
 dependencies = [
  "async_zip",
  "chrono",

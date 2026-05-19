@@ -1,0 +1,28 @@
+{
+	"bundle": {
+		"createUpdaterArtifacts": "v1Compatible"
+	},
+	"build": {
+		"features": [
+			"updater"
+		]
+	},
+	"app": {
+		"security": {
+			"capabilities": [
+				"ads",
+				"core",
+				"plugins",
+				"updater"
+			]
+		}
+	},
+	"plugins": {
+		"updater": {
+			"pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZDQUNDQzBFQzk1Mzk1RDEKUldUUmxWUEpEc3lzL0lmZ1FNTGZNRWVLVExKSi9KbTNPQmlSdVlTMTI3M2t0d1RmMUZRa3ZBZkEK",
+			"endpoints": [
+				"https://s3.mcklauncher.com/launcher/updates.json"
+			]
+		}
+	}
+}
